@@ -11,11 +11,11 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Tableau de bord : carte billets seulement si billetterie active avec billets confirmés, carte commandes seulement si boutique ouverte ; "À traiter" inchangé
 - Bandeau du haut masqué sur ordinateur (conservé sur mobile pour le menu)
 
-## 2026-11-29 — Bouton temporaire de renvoi du mail de production (À SUPPRIMER)
+## 2026-11-29 — Mails de production renvoyés
 
-- `js/admin/renvoi-production.js`, chargé par `admin.html` et `admin-v2.html` : vise les 249 commandes passées en production le 26/11 (248 restées sans mail, plus la 0043 à la demande)
-- Une commande sort de la liste après un envoi réussi. La base force `updated_at = now()` à chaque modification (trigger `boutique_set_numero`)
-- Après usage : supprimer le fichier et ses deux balises `<script>`
+- 249 commandes : mail « Production lancée » envoyé via un bouton temporaire, supprimé ensuite
+- Leur `updated_at` (date affichée en boutique) est celle du renvoi. La base force `updated_at = now()` à chaque modification (trigger `boutique_set_numero`)
+- À faire : `/api/boutique-email-etape` ne demande aucune connexion
 
 ## 2026-11-28 — Alertes internes réservées au bureau
 
