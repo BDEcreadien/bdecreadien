@@ -11,6 +11,11 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Tableau de bord : carte billets seulement si billetterie active avec billets confirmés, carte commandes seulement si boutique ouverte ; "À traiter" inchangé
 - Bandeau du haut masqué sur ordinateur (conservé sur mobile pour le menu)
 
+## 2026-11-28 — Alertes internes réservées au bureau
+
+- Edge function `notify-bde` (annonce à modérer, feedback, adhésion) : destinataires = `bureau = true` ou rôle `admin`, au lieu de tous les rôles `membre` et `admin`
+- Déployée avec `supabase functions deploy notify-bde` (le push git ne la déploie pas)
+
 ## 2026-11-26 — Trésorerie : Événements, retour au fonctionnement d'`admin?page=finances`
 
 - `finances-v2.html` : liste prévu / réel avec validation ; formulaire avec recettes et dépenses à cocher sur la période, montants partiels pour les recettes partagées
