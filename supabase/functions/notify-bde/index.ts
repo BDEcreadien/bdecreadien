@@ -125,10 +125,10 @@ serve(async (req) => {
   const { data: profil } = await sbAdmin.from('profils').select('prenom, nom, email').eq('id', userData.user.id).maybeSingle();
   const auteur = profil ? `${profil.prenom || ''} ${profil.nom || ''}`.trim() + (profil.email ? ` (${profil.email})` : '') : (userData.user.email || 'Utilisateur');
 
-  // Récupère la liste des membres BDE + admins
+  // Bureau et admins uniquement : le rôle "membre" ne suffit pas à désigner le BDE
   const { data: membres, error: mErr } = await sbAdmin
     .from('profils').select('email')
-    .in('role', ['membre', 'admin'])
+    .or('bureau.eq.true,role.eq.admin')
     .neq('notifications_bde_enabled', false);
   if (mErr) {
     return new Response(JSON.stringify({ error: 'Impossible de charger les membres BDE : ' + mErr.message }), {
