@@ -13,7 +13,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 
 ## 2026-11-29 — Bouton temporaire de renvoi du mail de production (À SUPPRIMER)
 
-- `js/admin/renvoi-production.js`, chargé par `admin.html` et `admin-v2.html` : vise les 248 commandes de la mise à jour groupée du 26/11 à 23 h 13, restées sans mail
+- `js/admin/renvoi-production.js`, chargé par `admin.html` et `admin-v2.html` : vise les 249 commandes passées en production le 26/11 (248 restées sans mail, plus la 0043 à la demande)
 - Une commande sort de la liste après un envoi réussi. La base force `updated_at = now()` à chaque modification (trigger `boutique_set_numero`)
 - Après usage : supprimer le fichier et ses deux balises `<script>`
 

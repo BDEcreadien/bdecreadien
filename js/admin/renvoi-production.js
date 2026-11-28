@@ -2,9 +2,10 @@
 // le 26/11 par l'ancien bouton, qui n'envoyait rien.
 // À supprimer après usage : ce fichier et sa balise <script> dans admin.html et admin-v2.html.
 (function () {
-  // Heure de cette mise à jour groupée. Après un envoi réussi, la commande est retouchée
-  // (la base met updated_at à maintenant) et sort donc de la liste, sur tous les appareils.
-  const LOT = '2026-11-26T22:13:11.943231Z';
+  // Vise les commandes en production non modifiées depuis le 26/11 à 23 h 14 (heure de Paris).
+  // Après un envoi réussi, la commande est retouchée (la base met updated_at à maintenant)
+  // et sort donc de la liste, sur tous les appareils.
+  const AVANT = '2026-11-26T22:14:00Z';
   const bar = document.getElementById('btqa-bulk-bar');
   if (!bar) return;
 
@@ -15,7 +16,7 @@
   bar.appendChild(btn);
 
   let running = false;
-  const aRenvoyer = () => (_btqaCommandes || []).filter(c => c.statut === 'production' && Date.parse(c.updated_at) === Date.parse(LOT));
+  const aRenvoyer = () => (_btqaCommandes || []).filter(c => c.statut === 'production' && Date.parse(c.updated_at) < Date.parse(AVANT));
 
   function afficher() {
     if (running) return;
@@ -43,7 +44,7 @@
       for (const [i, c] of cibles.entries()) {
         btn.textContent = `Envoi ${i + 1} / ${cibles.length}…`;
         // Vérification juste avant l'envoi : déjà traitée depuis un autre onglet ou appareil ?
-        const { data, error } = await sb.from('boutique_commandes').select('id').eq('id', c.id).eq('statut', 'production').eq('updated_at', LOT);
+        const { data, error } = await sb.from('boutique_commandes').select('id').eq('id', c.id).eq('statut', 'production').lt('updated_at', AVANT);
         if (!error && !data.length) { ignores++; continue; }
         const ok = !error && await fetch('/api/boutique-email-etape', {
           method: 'POST',
