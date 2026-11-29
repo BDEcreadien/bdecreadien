@@ -49,7 +49,6 @@
     .jour-gain small { font:700 11px Inter, sans-serif; text-transform:uppercase; }
     .gain div:last-child { min-width:0; }
     .gain .lot { font-size:14px; color:var(--or); }
-    .bureau { display:block; text-align:center; margin-top:28px; font-size:13px; color:var(--doux); }
 
     dialog { margin:auto; width:min(340px, calc(100vw - 32px)); border:2px solid var(--or); border-radius:26px; background:linear-gradient(160deg, #2d1b63, #4a0d5c); color:var(--texte); padding:24px; text-align:center; box-shadow:0 0 60px rgba(245,200,105,.35); }
     dialog[open] { animation:ouvre .45s cubic-bezier(.2,1.5,.4,1); }
@@ -101,7 +100,6 @@
   <section id="gagnants">
     <h2>Les lots gagnés</h2>
     <ul class="liste" id="liste-gagnants"></ul>
-    <a class="bureau" href="/calendrier-bureau" id="lien-bureau" hidden>Gérer le calendrier</a>
   </section>
 </main>
 
@@ -196,8 +194,6 @@
     if (!session) return;
     const { data } = await sb.from('avent_inscriptions').select('id').eq('user_id', session.user.id).limit(1);
     if (data?.length) marquerInscrit();
-    const { data: bureau } = await sb.rpc('est_bureau');
-    $('lien-bureau').hidden = bureau !== true;
   }
 
   bouton.addEventListener('click', async () => {
