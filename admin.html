@@ -11331,11 +11331,9 @@ async function btqaEtape(id, etape) {
   btqaUpdateBulkBar();
   btqaFilterTable();
   showToast(`Statut mis à jour : ${label}`);
-  fetch('/api/boutique-email-etape', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ commande_id: id, etape }),
-  }).catch(() => {});
+  btqaEnvoyerMailEtape({ commande_id: id, etape })
+    .then(r => { if (!r.ok) throw new Error(); })
+    .catch(() => showToast('E-mail non envoyé : recharge la page et vérifie ta connexion', 'error'));
 }
 async function btqaRemettre(id) {
   if (!confirm('Marquer cette commande comme remise au client ?')) return;
@@ -11388,11 +11386,7 @@ async function btqaRenvoyerMailFiche(id, btn) {
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = 'Envoi…';
   try {
-    const r = await fetch('/api/boutique-email-etape', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ commande_id: id, etape: 'payee', force: true }),
-    });
+    const r = await btqaEnvoyerMailEtape({ commande_id: id, etape: 'payee', force: true });
     if (!r.ok) throw new Error();
     showToast('Mail envoyé', 'success');
     const c = (_btqaCommandes || []).find(x => x.id === id);
@@ -11421,6 +11415,15 @@ function btqaUpdateBulkBar() {
     }
   }
 }
+// Le serveur n'accepte ces mails que d'un membre du bureau connecté
+async function btqaEnvoyerMailEtape(payload) {
+  const { data } = await window.Auth.sb.auth.getSession();
+  return fetch('/api/boutique-email-etape', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+    body: JSON.stringify(payload),
+  });
+}
 let _btqaBulkRunning = false;
 async function btqaBulk(from, to) {
   if (_btqaBulkRunning) return;
@@ -11446,11 +11449,7 @@ async function btqaBulk(from, to) {
       if (!error && !data?.length) { skipped++; continue; }
       let ok = false;
       if (!error) {
-        ok = await fetch('/api/boutique-email-etape', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ commande_id: c.id, etape: to }),
-        }).then(r => r.ok).catch(() => false);
+        ok = await btqaEnvoyerMailEtape({ commande_id: c.id, etape: to }).then(r => r.ok).catch(() => false);
         if (!ok) {
           const { error: revertError } = await sb.from('boutique_commandes').update({ statut: from }).eq('id', c.id);
           if (revertError) { c.statut = to; stuck.push(c.numero); }
@@ -12209,11 +12208,7 @@ async function btqaCreatePhysOrder() {
 
   if (statut === 'payee') {
     // Envoyer directement le QR code de retrait
-    fetch('/api/boutique-email-etape', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ commande_id: cmd.id, etape: 'payee' }),
-    }).catch(() => {});
+    btqaEnvoyerMailEtape({ commande_id: cmd.id, etape: 'payee' }).catch(() => {});
   } else {
     // Envoyer l'e-mail de confirmation avec lien de paiement HelloAsso
     fetch('/api/boutique-commande', {

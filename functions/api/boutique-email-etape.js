@@ -43,25 +43,37 @@ export async function onRequest({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: 'JSON invalide' }, 400); }
 
   const { commande_id, etape, force } = body;
-  if (!commande_id || !etape || !ETAPES[etape]) return json({ error: 'Paramètres invalides' }, 400);
+  if (!/^[0-9a-f-]{36}$/i.test(String(commande_id)) || !ETAPES[etape]) return json({ error: 'Paramètres invalides' }, 400);
 
   const SB  = env.SUPABASE_URL;
   const KEY = env.SUPABASE_SERVICE_ROLE_KEY;
   const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
+
+  // Seul le mail "paiement confirmé" sans renvoi forcé est ouvert (webhook et synchro HelloAsso) :
+  // une fois par commande, et seulement si elle est payée. Tout le reste est réservé au bureau.
+  if (etape !== 'payee' || force) {
+    const jwt = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    if (!jwt) return json({ error: 'Non autorisé' }, 401);
+    const userRes = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${jwt}` } });
+    if (!userRes.ok) return json({ error: 'Non autorisé' }, 401);
+    const user = await userRes.json();
+    const [prof] = await fetch(`${SB}/rest/v1/profils?id=eq.${encodeURIComponent(user.id)}&select=role,bureau`, { headers }).then(r => r.json());
+    if (!prof?.bureau && prof?.role !== 'admin') return json({ error: 'Réservé au bureau' }, 403);
+  }
 
   // Mail "paiement confirmé" : un seul envoi par commande (sauf renvoi manuel force:true).
   // Réservation atomique : seul le premier appel passe, les doublons (webhook, synchro, retour de page) sont ignorés.
   let claimed = false;
   if (etape === 'payee' && !force) {
     const claim = await fetch(
-      `${SB}/rest/v1/boutique_commandes?id=eq.${commande_id}&email_confirmation_sent_at=is.null`,
+      `${SB}/rest/v1/boutique_commandes?id=eq.${commande_id}&email_confirmation_sent_at=is.null&statut=in.(payee,production,livraison,confirmee,remise)`,
       {
         method: 'PATCH',
         headers: { ...headers, Prefer: 'return=representation' },
         body: JSON.stringify({ email_confirmation_sent_at: new Date().toISOString() }),
       }
     ).then(r => r.json()).catch(() => []);
-    if (!Array.isArray(claim) || !claim.length) return json({ ok: true, skipped: 'déjà envoyé' });
+    if (!Array.isArray(claim) || !claim.length) return json({ ok: true, skipped: 'déjà envoyé ou commande non payée' });
     claimed = true;
   }
 

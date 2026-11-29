@@ -15,7 +15,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 
 - 249 commandes : mail « Production lancée » envoyé via un bouton temporaire, supprimé ensuite
 - Leur `updated_at` (date affichée en boutique) est celle du renvoi. La base force `updated_at = now()` à chaque modification (trigger `boutique_set_numero`)
-- À faire : `/api/boutique-email-etape` ne demande aucune connexion
+- `/api/boutique-email-etape` protégé : jeton d'un membre du bureau (`bureau` ou rôle `admin`) obligatoire. Seul `payee` sans `force` reste ouvert (webhook et synchro HelloAsso), une fois par commande payée. Côté admin : passer par `btqaEnvoyerMailEtape`
 
 ## 2026-11-28 — Alertes internes réservées au bureau
 
