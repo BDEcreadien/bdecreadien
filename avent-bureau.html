@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Avent, espace bureau - BDE CREAD Lyon</title>
+  <meta name="theme-color" content="#140a2e">
+  <link rel="icon" href="/favicon-v2.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/avent.css?v=1">
+  <style>
+    main { max-width:640px; }
+    h1 { font-size:32px; }
+    section { margin-top:28px; }
+    .chiffres { display:flex; gap:10px; margin-top:16px; }
+    .chiffres div { flex:1; text-align:center; }
+    .chiffres strong { display:block; font:900 32px 'Barlow Condensed', sans-serif; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+    input { width:100%; min-height:42px; padding:8px 12px; border-radius:10px; border:1px solid var(--trait); background:var(--nuit); color:var(--texte); font:500 16px Inter, sans-serif; }
+    .champ-lot { margin-top:6px; }
+    .gagnant { margin-top:10px; }
+    .ajout { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+    .inscrit { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--trait); }
+    .inscrit div { min-width:0; }
+    .inscrit .date { overflow-wrap:anywhere; }
+    #toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); background:#fff; color:var(--encre); font-weight:600; padding:10px 18px; border-radius:14px; z-index:30; }
+    #toast.erreur { background:#ffd9d9; color:#7a0010; }
+
+    /* Scène plein écran : projection à l'école ou téléphone */
+    .scene { position:fixed; inset:0; z-index:20; background:var(--nuit); overflow:auto; display:flex; padding:20px; text-align:center; }
+    .scene-contenu { margin:auto; display:flex; flex-direction:column; align-items:center; gap:2.2vmin; width:100%; max-width:900px; }
+    .scene .date { font-size:clamp(16px, 3vmin, 28px); }
+    .scene-rond { width:min(80vw, 52vh); aspect-ratio:1; max-width:100%; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:7%; gap:2vmin;
+      background:linear-gradient(45deg, #3b1578, #c0009c 40%, #ff2d62 62%, #ff6a00); }
+    .scene-rond svg { width:46%; height:auto; flex-shrink:0; }
+    .scene-nom { font:900 clamp(30px, 8vmin, 80px)/1 'Barlow Condensed', sans-serif; overflow-wrap:anywhere; }
+    .scene-lot { font:700 clamp(20px, 4.5vmin, 44px)/1.15 'Barlow Condensed', sans-serif; color:var(--or); }
+    .pop { animation:pop .6s cubic-bezier(.2,1.6,.4,1); }
+    @keyframes pop { from { transform:scale(.3); opacity:0; } }
+    .secoue { animation:secoue .45s ease-in-out infinite; }
+    @keyframes secoue { 25% { transform:rotate(2.5deg); } 75% { transform:rotate(-2.5deg); } }
+    .confetti { position:fixed; top:-20px; width:9px; height:15px; z-index:25; pointer-events:none; animation:chute linear forwards; }
+    @keyframes chute { to { transform:translateY(110vh) rotate(720deg); } }
+    @media (prefers-reduced-motion:reduce) { .pop, .secoue { animation:none; } .confetti { display:none; } }
+    .fermer { position:fixed; top:calc(12px + env(safe-area-inset-top)); right:12px; z-index:22; }
+    .qr { background:#fff; padding:16px; border-radius:20px; width:min(80vw, 55vh); height:auto; }
+  </style>
+</head>
+<body>
+<main>
+  <nav class="haut"><a href="/avent">Voir le calendrier</a><a href="/admin">Admin</a></nav>
+  <h1>Calendrier de l'Avent</h1>
+  <p class="sur-titre">Espace bureau</p>
+  <p class="message" id="attente">Chargement…</p>
+
+  <div id="contenu" hidden>
+    <div class="chiffres">
+      <div class="carte"><strong id="nb-inscrits">0</strong><span class="date">inscrits</span></div>
+      <div class="carte"><strong id="nb-gagnants">0</strong><span class="date">lots gagnés</span></div>
+    </div>
+
+    <section>
+      <h2>Les cases</h2>
+      <ul class="liste" id="cases"></ul>
+    </section>
+
+    <section>
+      <h2>Les inscrits</h2>
+      <form class="ajout" id="ajout">
+        <input id="ajout-nom" placeholder="Prénom et nom (inscription physique)" autocomplete="off" required minlength="2" maxlength="120">
+        <input id="ajout-email" type="email" placeholder="E-mail (facultatif)" autocomplete="off">
+        <button class="btn">Ajouter</button>
+        <button class="btn btn-contour" type="button" id="btn-qr">Afficher le QR code d'inscription</button>
+      </form>
+      <input id="recherche" type="search" placeholder="Rechercher un inscrit">
+      <div id="inscrits"></div>
+    </section>
+  </div>
+</main>
+
+<div class="scene" id="scene" hidden>
+  <button class="btn btn-contour btn-petit fermer" id="scene-fermer" type="button">Fermer</button>
+  <div class="scene-contenu" id="scene-contenu"></div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/js/supabase-config.js?v=2"></script>
+<script src="/js/auth.js?v=12"></script>
+<script src="/js/avent.js?v=1"></script>
+<script>
+(() => {
+  const sb = window.Auth.sb;
+  const { esc, dateLongue, aujourdhui, story } = window.Avent;
+  const $ = id => document.getElementById(id);
+  const LOGO = '<svg viewBox="110 86 140 64" aria-hidden="true"><polyline points="115,140 135,140 160,92 154,144 183,92 177,144 206,92 206,140 245,140" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="bevel"/></svg>';
+  let cases = [], inscrits = [], tirageEnCours = false;
+
+  let minuterie;
+  function toast(texte, erreur) {
+    const t = $('toast');
+    t.textContent = texte; t.className = erreur ? 'erreur' : ''; t.hidden = false;
+    clearTimeout(minuterie); minuterie = setTimeout(() => t.hidden = true, 4000);
+  }
+
+  async function tousLesInscrits() {
+    let tout = [];
+    for (let page = 0; ; page++) {
+      const { data, error } = await sb.from('avent_inscriptions').select('id, nom_complet, email, source')
+        .order('nom_complet').order('id').range(page * 1000, page * 1000 + 999);
+      if (error) throw error;
+      tout = tout.concat(data);
+      if (data.length < 1000) return tout;
+    }
+  }
+
+  async function charger() {
+    const [c, i] = await Promise.all([sb.from('avent_cases').select('*').order('jour'), tousLesInscrits()]);
+    if (c.error) throw c.error;
+    cases = c.data; inscrits = i;
+    afficherCases(); afficherInscrits();
+  }
+
+  const inscritDe = c => inscrits.find(i => i.id === c.gagnant_id);
+
+  function afficherCases() {
+    const auj = aujourdhui();
+    $('nb-gagnants').textContent = cases.filter(c => c.gagnant_id).length;
+    $('cases').innerHTML = cases.map(c => {
+      const g = inscritDe(c);
+      let bas;
+      if (c.gagnant_id) {
+        const mail = c.mail_envoye_le ? `<span class="date">Mail envoyé le ${new Date(c.mail_envoye_le).toLocaleDateString('fr-FR')}</span>`
+          : g?.email ? '<button class="btn btn-contour btn-petit" data-action="mail">Prévenir par mail</button>'
+          : '<span class="date">Pas d\'e-mail connu</span>';
+        bas = `<p class="gagnant date">Gagnant</p><p class="nom">${esc(g?.nom_complet)}</p>
+          <div class="actions"><button class="btn btn-petit" data-action="story">Story</button><button class="btn btn-contour btn-petit" data-action="revoir">Revoir</button>${mail}</div>`;
+      } else {
+        bas = `<div class="actions"><button class="btn btn-petit" data-action="ouvrir" ${c.jour > auj ? 'disabled' : ''}>Ouvrir la case</button>
+          ${c.jour > auj ? '<span class="date">Disponible le jour venu</span>' : ''}</div>`;
+      }
+      return `<li class="carte" data-jour="${c.jour}">
+        <p class="date">${esc(dateLongue(c.jour))}${c.jour === auj ? ' (aujourd\'hui)' : ''}</p>
+        <input class="champ-lot" value="${esc(c.lot)}" aria-label="Lot du ${esc(dateLongue(c.jour))}">
+        ${bas}</li>`;
+    }).join('');
+  }
+
+  function afficherInscrits() {
+    const q = $('recherche').value.trim().toLowerCase();
+    const gagnants = new Set(cases.map(c => c.gagnant_id));
+    const liste = inscrits.filter(i => !q || (i.nom_complet + ' ' + (i.email || '')).toLowerCase().includes(q));
+    $('nb-inscrits').textContent = inscrits.length;
+    $('inscrits').innerHTML = liste.map(i => `<div class="inscrit">
+      <div><p class="nom">${esc(i.nom_complet)}</p><p class="date">${i.source === 'physique' ? 'En physique' : 'En ligne'}${i.email ? ', ' + esc(i.email) : ''}</p></div>
+      ${gagnants.has(i.id) ? '<span class="date">A gagné</span>' : `<button class="btn btn-contour btn-petit" data-id="${i.id}">Retirer</button>`}
+    </div>`).join('') || `<p class="message" style="margin-top:14px">${q ? 'Aucun inscrit ne correspond.' : "Personne n'est encore inscrit."}</p>`;
+  }
+
+  // ── Story et mail ─────────────────────────────────────────────
+  async function partagerStory(c) {
+    const blob = await story(c.jour, c.lot, inscritDe(c).nom_complet);
+    const fichier = new File([blob], `avent-${c.jour}.png`, { type: 'image/png' });
+    // Sur téléphone : feuille de partage (Instagram, Photos). Sinon : téléchargement.
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [fichier] })) {
+      try { await navigator.share({ files: [fichier] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = fichier.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  async function prevenir(c, bouton) {
+    const g = inscritDe(c);
+    if (!confirm(`Envoyer le mail à ${g.nom_complet} (${g.email}) pour le lot "${c.lot}" ?`)) return;
+    bouton.disabled = true;
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch('/api/avent-mail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+      body: JSON.stringify({ jour: c.jour }),
+    }).catch(() => null);
+    const rep = await r?.json().catch(() => ({}));
+    if (!r?.ok) { bouton.disabled = false; toast(rep?.error || 'Mail non envoyé', true); return; }
+    toast('Mail envoyé');
+    await charger();
+  }
+
+  // ── Scène ─────────────────────────────────────────────────────
+  function ouvrirScene(html) {
+    $('scene-contenu').innerHTML = html;
+    $('scene').hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function fermerScene() {
+    if (tirageEnCours) return;
+    $('scene').hidden = true;
+    document.body.style.overflow = '';
+    document.querySelectorAll('.confetti').forEach(e => e.remove());
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  const pleinEcran = () => $('scene').requestFullscreen?.().catch(() => {});
+
+  function confettis() {
+    const couleurs = ['#f5c869', '#ff2d62', '#ff6a00', '#c0009c', '#fff'];
+    for (let n = 0; n < 120; n++) {
+      const e = document.createElement('i');
+      e.className = 'confetti';
+      e.style.cssText = `left:${Math.random() * 100}%;background:${couleurs[n % 5]};animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random()}s`;
+      e.addEventListener('animationend', () => e.remove());
+      $('scene').appendChild(e);
+    }
+  }
+
+  function resultat(c, nom) {
+    $('scene-contenu').innerHTML = `<p class="date">${esc(dateLongue(c.jour))}</p>
+      <div class="scene-rond pop">${LOGO}<p class="date">Bravo à</p><p class="scene-nom">${esc(nom)}</p></div>
+      <p class="scene-lot">${esc(c.lot)}</p>
+      <button class="btn" id="scene-story" type="button">Story</button>`;
+    $('scene-story').onclick = () => partagerStory(cases.find(x => x.jour === c.jour));
+  }
+
+  function ouvrirCase(c) {
+    ouvrirScene(`<p class="date">${esc(dateLongue(c.jour))}</p>
+      <div class="scene-rond" id="rond">${LOGO}<p class="scene-nom" id="roulette">?</p></div>
+      <p class="scene-lot" id="lot" hidden>${esc(c.lot)}</p>
+      <button class="btn btn-large" style="max-width:360px" id="etape" type="button">Dévoiler le lot</button>`);
+    pleinEcran();
+    const bouton = $('etape');
+    bouton.onclick = () => {
+      $('lot').hidden = false; $('lot').classList.add('pop');
+      bouton.textContent = 'Tirer au sort (définitif)';
+      bouton.onclick = () => tirer(c, bouton);
+    };
+  }
+
+  async function tirer(c, bouton) {
+    bouton.disabled = true; tirageEnCours = true;
+    try {
+      await charger();
+      const gagnants = new Set(cases.map(x => x.gagnant_id));
+      const noms = inscrits.filter(i => !gagnants.has(i.id)).map(i => i.nom_complet);
+      // Le gagnant est choisi et enregistré par la base ; les noms qui défilent ne sont qu'une animation
+      const { data: gagnant, error } = await sb.rpc('avent_tirer', { p_jour: c.jour });
+      if (error) throw error;
+      bouton.hidden = true;
+      $('rond').classList.add('secoue');
+      const roulette = $('roulette');
+      for (let delai = 60; delai < 420; delai *= 1.07) {
+        roulette.textContent = noms[Math.floor(Math.random() * noms.length)];
+        await new Promise(r => setTimeout(r, delai));
+      }
+      resultat(c, gagnant);
+      confettis();
+      await charger();
+    } catch (e) {
+      bouton.disabled = false; bouton.hidden = false;
+      toast(e.message || 'Tirage impossible', true);
+    } finally {
+      tirageEnCours = false;
+    }
+  }
+
+  // ── Actions ───────────────────────────────────────────────────
+  $('cases').addEventListener('click', e => {
+    const bouton = e.target.closest('button[data-action]');
+    if (!bouton) return;
+    const c = cases.find(x => x.jour === bouton.closest('[data-jour]').dataset.jour);
+    const action = bouton.dataset.action;
+    if (action === 'ouvrir') ouvrirCase(c);
+    if (action === 'revoir') { ouvrirScene(''); resultat(c, inscritDe(c).nom_complet); pleinEcran(); }
+    if (action === 'story') partagerStory(c);
+    if (action === 'mail') prevenir(c, bouton);
+  });
+
+  $('cases').addEventListener('change', async e => {
+    if (!e.target.classList.contains('champ-lot')) return;
+    const jour = e.target.closest('[data-jour]').dataset.jour;
+    const c = cases.find(x => x.jour === jour), lot = e.target.value.trim();
+    if (!lot) { e.target.value = c.lot; return; }
+    const { data, error } = await sb.from('avent_cases').update({ lot }).eq('jour', jour).select('jour');
+    if (error || !data.length) { e.target.value = c.lot; toast('Lot non enregistré', true); return; }
+    c.lot = lot; toast('Lot enregistré');
+  });
+
+  $('ajout').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { error } = await sb.rpc('avent_ajouter', { p_nom: $('ajout-nom').value, p_email: $('ajout-email').value || null });
+    if (error) return toast(error.message, true);
+    e.target.reset(); $('ajout-nom').focus();
+    toast('Inscription ajoutée');
+    await charger();
+  });
+
+  $('recherche').addEventListener('input', afficherInscrits);
+  $('inscrits').addEventListener('click', async e => {
+    const bouton = e.target.closest('button[data-id]');
+    if (!bouton) return;
+    const i = inscrits.find(x => x.id === bouton.dataset.id);
+    if (!confirm(`Retirer ${i.nom_complet} des inscrits ?`)) return;
+    const { data, error } = await sb.from('avent_inscriptions').delete().eq('id', i.id).select('id');
+    if (error || !data.length) return toast('Impossible de retirer cette personne', true);
+    await charger();
+  });
+
+  $('btn-qr').addEventListener('click', () => {
+    const url = 'https://bdecreadien.fr/avent';
+    ouvrirScene(`<h2>Inscris-toi au calendrier de l'Avent</h2>
+      <img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(url)}" alt="QR code vers ${url}">
+      <p class="date">bdecreadien.fr/avent</p>`);
+    pleinEcran();
+  });
+  $('scene-fermer').addEventListener('click', fermerScene);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('scene').hidden) fermerScene(); });
+
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { location.href = '/connexion.html?next=' + encodeURIComponent('/avent-bureau'); return; }
+    const { data: bureau, error } = await sb.rpc('est_bureau');
+    if (error || bureau !== true) { $('attente').textContent = error ? 'Chargement impossible. Recharge la page.' : 'Cette page est réservée au bureau du BDE.'; return; }
+    try { await charger(); }
+    catch (e) { $('attente').textContent = 'Chargement impossible : ' + e.message; return; }
+    $('attente').hidden = true; $('contenu').hidden = false;
+  })();
+})();
+</script>
+</body>
+</html>
