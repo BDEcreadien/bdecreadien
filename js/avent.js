@@ -1,6 +1,8 @@
 // Calendrier de l'Avent : dessin de la boule, dates et visuel de story (pages avent et avent-bureau)
 (() => {
-  const ZIGZAG = [[115,140],[135,140],[160,92],[154,144],[183,92],[177,144],[206,92],[206,140],[245,140]];
+  // Contour du zigzag, relevé sur assets/Logo.png
+  const LOGO = [[163,80.7],[164.2,81.1],[164.7,82.8],[165.9,116.8],[194.1,81.5],[196.6,81.5],[197.9,117.3],[224.8,83.2],[227.7,81.1],[228.6,81.9],[229.4,129.9],[250,130.7],[250,142.9],[217.2,142.9],[216.4,142.1],[215.5,116.4],[186.5,151.3],[185.3,150.5],[184,115.2],[157.1,148.8],[154.1,150.9],[152.9,147.1],[151.6,114.7],[129.3,142.9],[110.4,142.9],[110,130.7],[123.5,130.3]];
+  const logoSvg = `<polygon points="${LOGO.join(' ')}" fill="#fff"/>`;
   const DEGRADE = [[0,'#3b1578'],[.4,'#c0009c'],[.62,'#ff2d62'],[1,'#ff6a00']];
   const NEIGE = [[30,40,2],[325,28,3],[340,130,2],[24,160,3],[26,495,2],[336,505,3],[70,118,2],[318,586,2],[40,590,3]];
 
@@ -44,7 +46,7 @@
       <circle cx="180" cy="13" r="10" fill="none" stroke="#f5c869" stroke-width="4"/>
       <rect x="158" y="22" width="44" height="22" rx="5" fill="#f5c869"/>
       <circle cx="180" cy="208" r="168" fill="url(#avent-degrade)"/>
-      <polyline points="${ZIGZAG.join(' ')}" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="bevel"/>
+      ${logoSvg}
       ${rects}
     </svg>`;
   }
@@ -86,8 +88,8 @@
     const g = ctx.createLinearGradient(12, 510, 348, 174);
     DEGRADE.forEach(([o, c]) => g.addColorStop(o, c));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(180, 342, 168, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineJoin = 'bevel';
-    ctx.beginPath(); ZIGZAG.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y + 130)); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); LOGO.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y + 134)); ctx.fill();
 
     ctx.fillStyle = '#fff';
     ctx.font = `500 15px ${POLICE_TEXTE}`; ctx.fillText('Bravo à', 180, 322);
@@ -106,5 +108,5 @@
   }
 
   chargerPolices();
-  window.Avent = { esc, aujourdhui, dateLongue, boule, story };
+  window.Avent = { esc, aujourdhui, dateLongue, boule, story, logoSvg };
 })();
