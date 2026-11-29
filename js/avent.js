@@ -1,4 +1,4 @@
-// Calendrier de l'Avent : dessin de la boule, dates et visuel de story (pages avent et avent-bureau)
+// Calendrier de l'Avent : dessin de la boule, dates et visuel de story (pages calendrier et calendrier-bureau)
 (() => {
   // Contour du zigzag, relevé sur assets/Logo.png
   const LOGO = [[163,80.7],[164.2,81.1],[164.7,82.8],[165.9,116.8],[194.1,81.5],[196.6,81.5],[197.9,117.3],[224.8,83.2],[227.7,81.1],[228.6,81.9],[229.4,129.9],[250,130.7],[250,142.9],[217.2,142.9],[216.4,142.1],[215.5,116.4],[186.5,151.3],[185.3,150.5],[184,115.2],[157.1,148.8],[154.1,150.9],[152.9,147.1],[151.6,114.7],[129.3,142.9],[110.4,142.9],[110,130.7],[123.5,130.3]];
@@ -25,8 +25,11 @@
     return [...rangees.values()];
   }
 
+  const NOEUD = 'c-3-7-11-6-10-1c1 4 6 2 10 1c4 1 9 3 10-1c1-5-7-6-10 1z';
+
   function boule(cases) {
     const auj = aujourdhui();
+    let n = 0;
     const rects = semaines(cases).map((rangee, r) => {
       const x0 = 180 - (rangee.length * 48 - 6) / 2, y = 176 + r * 52;
       return rangee.map((c, i) => {
@@ -34,20 +37,32 @@
         const etat = c.gagnant ? 'ouverte' : c.jour === auj ? 'jour' : c.jour < auj ? 'attente' : 'fermee';
         const num = enDate(c.jour).getDate();
         const label = dateLongue(c.jour) + (c.gagnant ? ', case ouverte' : etat === 'jour' ? ', tirage du jour' : '');
-        return `<g class="case case-${etat}" data-jour="${esc(c.jour)}" role="button" tabindex="0" aria-label="${esc(label)}">
-          <rect x="${x}" y="${y}" width="42" height="44" rx="9"/>
-          <text x="${x + 21}" y="${y + (c.gagnant ? 24 : 29)}">${num}</text>
-          ${c.gagnant ? `<path d="M${x + 15} ${y + 34}l4 4 8-8"/>` : ''}
+        return `<g class="case case-${etat}" style="--i:${n++}" data-jour="${esc(c.jour)}" role="button" tabindex="0" aria-label="${esc(label)}">
+          <rect x="${x}" y="${y}" width="42" height="44" rx="10"/>
+          <path class="noeud" d="M${x + 21} ${y + 1}${NOEUD}"/>
+          <text x="${x + 21}" y="${y + (c.gagnant ? 25 : 30)}">${num}</text>
+          ${c.gagnant ? `<path class="coche" d="M${x + 15} ${y + 35}l4 4 8-8"/>` : ''}
         </g>`;
       }).join('');
     }).join('');
-    return `<svg class="boule" viewBox="0 0 360 382" aria-label="Calendrier de l'Avent">
-      <defs><linearGradient id="avent-degrade" x1="0" y1="1" x2="1" y2="0">${DEGRADE.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient></defs>
-      <circle cx="180" cy="13" r="10" fill="none" stroke="#f5c869" stroke-width="4"/>
-      <rect x="158" y="22" width="44" height="22" rx="5" fill="#f5c869"/>
-      <circle cx="180" cy="208" r="168" fill="url(#avent-degrade)"/>
-      ${logoSvg}
-      ${rects}
+    return `<svg class="boule" viewBox="0 -34 360 416" aria-label="Calendrier de l'Avent">
+      <defs>
+        <linearGradient id="avent-degrade" x1="0" y1="1" x2="1" y2="0">${DEGRADE.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>
+        <radialGradient id="avent-volume" cx=".36" cy=".3" r=".75"><stop offset=".45" stop-color="#14002e" stop-opacity="0"/><stop offset="1" stop-color="#14002e" stop-opacity=".45"/></radialGradient>
+      </defs>
+      <g class="pendule">
+        <line x1="180" y1="-34" x2="180" y2="4" stroke="#f5c869" stroke-width="2"/>
+        <circle cx="180" cy="13" r="10" fill="none" stroke="#f5c869" stroke-width="4"/>
+        <rect x="155" y="22" width="50" height="24" rx="6" fill="#f5c869"/>
+        <path d="M167 27v13M180 27v13M193 27v13" stroke="#b98a2f" stroke-width="2" stroke-linecap="round"/>
+        <circle class="globe" cx="180" cy="208" r="168" fill="url(#avent-degrade)"/>
+        <circle cx="180" cy="208" r="168" fill="url(#avent-volume)"/>
+        <ellipse cx="96" cy="128" rx="20" ry="52" transform="rotate(40 96 128)" fill="#fff" opacity=".18"/>
+        <circle cx="132" cy="74" r="7" fill="#fff" opacity=".35"/>
+        <path d="M112 70Q180 40 248 70M78 336Q180 384 282 336" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 13"/>
+        ${logoSvg}
+        ${rects}
+      </g>
     </svg>`;
   }
 

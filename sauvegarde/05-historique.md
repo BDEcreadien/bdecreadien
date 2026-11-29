@@ -13,8 +13,8 @@ Consulter `git log --oneline` pour l'historique commit exact.
 
 ## 2026-11-29 — Calendrier de l'Avent
 
-- `avent.html` (public) : boule de Noël au zigzag du logo, 14 cases (jours d'école du 1 au 18/12), inscription unique avec le compte étudiant, lots gagnés
-- `avent-bureau.html` (bureau ou admin) : lots modifiables, inscriptions physiques, QR code, tirage en plein écran, story 1080x1920, mail au gagnant au clic (`functions/api/avent-mail.js`)
+- `calendrier.html` (public, adresse `/calendrier`) : boule de Noël au zigzag du logo, 14 cases (jours d'école du 1 au 18/12), inscription unique avec le compte étudiant, lots gagnés
+- `calendrier-bureau.html` (bureau ou admin) : lots modifiables, inscriptions physiques, QR code, tirage en plein écran, story 1080x1920, mail au gagnant au clic (`functions/api/avent-mail.js`)
 - SQL 073 (appliquée) : `avent_inscriptions`, `avent_cases`, fonctions `avent_public`, `avent_inscrire`, `avent_ajouter`, `avent_tirer`. Tirage définitif, impossible avant la date, un gain par personne. Annuler un tirage : SQL uniquement (remettre `gagnant_id`, `tire_le`, `tire_par`, `mail_envoye_le` à null)
 - Commun : `js/avent.js`, `css/avent.css` (incrémenter `?v=` après modification)
 

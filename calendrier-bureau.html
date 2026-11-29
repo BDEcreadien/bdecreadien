@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>Avent, espace bureau - BDE CREAD Lyon</title>
+  <title>Calendrier, espace bureau - BDE CREAD Lyon</title>
   <meta name="theme-color" content="#140a2e">
   <link rel="icon" href="/favicon-v2.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/avent.css?v=1">
+  <link rel="stylesheet" href="/css/avent.css?v=2">
   <style>
     main { max-width:640px; }
     h1 { font-size:32px; }
@@ -50,8 +50,8 @@
 </head>
 <body>
 <main>
-  <nav class="haut"><a href="/avent">Voir le calendrier</a><a href="/admin">Admin</a></nav>
-  <h1>Calendrier de l'Avent</h1>
+  <nav class="haut"><a href="/calendrier">Voir le calendrier</a></nav>
+  <h1>Calendrier</h1>
   <p class="sur-titre">Espace bureau</p>
   <p class="message" id="attente">Chargement…</p>
 
@@ -89,7 +89,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/js/supabase-config.js?v=2"></script>
 <script src="/js/auth.js?v=12"></script>
-<script src="/js/avent.js?v=2"></script>
+<script src="/js/avent.js?v=3"></script>
 <script>
 (() => {
   const sb = window.Auth.sb;
@@ -308,10 +308,10 @@
   });
 
   $('btn-qr').addEventListener('click', () => {
-    const url = 'https://bdecreadien.fr/avent';
+    const url = 'https://bdecreadien.fr/calendrier';
     ouvrirScene(`<h2>Inscris-toi au calendrier de l'Avent</h2>
       <img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(url)}" alt="QR code vers ${url}">
-      <p class="date">bdecreadien.fr/avent</p>`);
+      <p class="date">bdecreadien.fr/calendrier</p>`);
     pleinEcran();
   });
   $('scene-fermer').addEventListener('click', fermerScene);
@@ -319,7 +319,7 @@
 
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) { location.href = '/connexion.html?next=' + encodeURIComponent('/avent-bureau'); return; }
+    if (!session) { location.href = '/connexion.html?next=' + encodeURIComponent('/calendrier-bureau'); return; }
     const { data: bureau, error } = await sb.rpc('est_bureau');
     if (error || bureau !== true) { $('attente').textContent = error ? 'Chargement impossible. Recharge la page.' : 'Cette page est réservée au bureau du BDE.'; return; }
     try { await charger(); }

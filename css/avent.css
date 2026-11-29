@@ -1,9 +1,9 @@
-/* Calendrier de l'Avent (avent et avent-bureau) */
+/* Calendrier de l'Avent (calendrier et calendrier-bureau) */
 :root { --nuit:#140a2e; --nuit2:#221347; --or:#f5c869; --encre:#2a0f5c; --texte:#fff; --doux:rgba(255,255,255,.72); --trait:rgba(255,255,255,.14); }
 * { box-sizing:border-box; margin:0; padding:0; }
 [hidden] { display:none !important; }
 html { color-scheme:dark; }
-body { background:var(--nuit); color:var(--texte); font-family:Inter, sans-serif; font-size:15px; line-height:1.5; min-height:100dvh; }
+body { background:var(--nuit) radial-gradient(900px 620px at 50% 260px, rgba(192,0,156,.28), transparent 70%) no-repeat; color:var(--texte); font-family:Inter, sans-serif; font-size:15px; line-height:1.5; min-height:100dvh; }
 body::before { content:''; position:fixed; inset:0; pointer-events:none; opacity:.5;
   background-image:radial-gradient(#fff 1.5px, transparent 2px), radial-gradient(#fff 1px, transparent 1.5px);
   background-size:170px 190px, 110px 130px; background-position:20px 30px, 70px 90px; }
@@ -25,17 +25,27 @@ a { color:var(--texte); }
 :focus-visible { outline:3px solid var(--or); outline-offset:2px; }
 
 /* Boule et cases */
-.boule { display:block; width:100%; height:auto; }
-.case { cursor:pointer; }
-.case rect { fill:#fff; fill-opacity:.28; }
-.case text { fill:#fff; font:700 18px Inter, sans-serif; text-anchor:middle; }
-.case path { fill:none; stroke:var(--encre); stroke-width:2.5; }
-.case-ouverte rect { fill:var(--or); fill-opacity:1; }
-.case-jour rect { fill-opacity:1; stroke:var(--or); stroke-width:4; }
-.case-attente rect { fill-opacity:.7; }
+.boule { display:block; width:100%; height:auto; overflow:visible; }
+.globe { filter:drop-shadow(0 0 34px rgba(255,45,98,.55)); }
+.pendule { transform-origin:180px -34px; animation:balance 7s ease-in-out infinite; }
+@keyframes balance { 0%, 100% { transform:rotate(-1.4deg); } 50% { transform:rotate(1.4deg); } }
+.case { cursor:pointer; transform-box:fill-box; transform-origin:center; animation:apparait .5s cubic-bezier(.2,1.5,.4,1) backwards; animation-delay:calc(var(--i) * 45ms + .15s); transition:scale .15s; }
+.case:hover { scale:1.1; }
+@keyframes apparait { from { transform:scale(0); opacity:0; } }
+.case rect { fill:#fff; fill-opacity:.2; stroke:#fff; stroke-opacity:.55; stroke-width:1.5; }
+.case text { fill:#fff; font:900 23px 'Barlow Condensed', sans-serif; text-anchor:middle; }
+.case .noeud { fill:var(--or); }
+.case .coche { fill:none; stroke:var(--encre); stroke-width:2.5; }
+.case-ouverte rect { fill:var(--or); fill-opacity:1; stroke:#fff3d1; stroke-opacity:1; }
+.case-ouverte .noeud { fill:#d6246e; }
+.case-jour rect { fill-opacity:1; stroke:var(--or); stroke-opacity:1; animation:appel 1.4s ease-in-out infinite; }
+.case-jour .noeud { fill:#d6246e; }
+@keyframes appel { 0%, 100% { stroke-width:3; filter:drop-shadow(0 0 2px #f5c869); } 50% { stroke-width:5; filter:drop-shadow(0 0 10px #ffe9ad); } }
+.case-attente rect { fill-opacity:.75; }
 .case-ouverte text, .case-jour text, .case-attente text { fill:var(--encre); }
 .case:focus-visible { outline:none; }
-.case:focus-visible rect { stroke:#fff; stroke-width:3; }
+.case:focus-visible rect { stroke:#fff; stroke-width:3.5; }
+@media (prefers-reduced-motion:reduce) { .pendule, .case, .case-jour rect { animation:none; } }
 
 .carte { background:var(--nuit2); border:1px solid var(--trait); border-radius:16px; padding:14px 16px; }
 .liste { display:flex; flex-direction:column; gap:10px; list-style:none; }

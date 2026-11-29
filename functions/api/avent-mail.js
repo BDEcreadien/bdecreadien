@@ -1,5 +1,5 @@
 import { sendEmail } from '../_lib/mail.js'
-// Mail au gagnant d'une case du calendrier de l'Avent, déclenché au clic depuis avent-bureau
+// Mail au gagnant d'une case du calendrier de l'Avent, déclenché au clic depuis calendrier-bureau
 // Body : { jour: 'AAAA-MM-JJ' } ; réservé au bureau (JWT Supabase) ; un seul envoi par case
 
 function json(data, status = 200) {
@@ -55,7 +55,7 @@ export async function onRequest({ request, env }) {
     <p>Tu as été tiré au sort pour la case du ${esc(date)} et tu remportes :</p>
     <p style="font-size:20px;font-weight:700;color:#460186;text-align:center">${esc(c.lot)}</p>
     <p>Rapproche-toi d'un membre du bureau du BDE pour récupérer ton lot.</p>
-    <p style="margin-top:20px;font-size:12px;color:#999;text-align:center"><a href="https://bdecreadien.fr/avent" style="color:#D2396D">bdecreadien.fr/avent</a></p>
+    <p style="margin-top:20px;font-size:12px;color:#999;text-align:center"><a href="https://bdecreadien.fr/calendrier" style="color:#D2396D">bdecreadien.fr/calendrier</a></p>
   </div>
 </div>
 </body></html>`;
