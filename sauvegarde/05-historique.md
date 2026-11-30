@@ -11,6 +11,12 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Tableau de bord : carte billets seulement si billetterie active avec billets confirmés, carte commandes seulement si boutique ouverte ; "À traiter" inchangé
 - Bandeau du haut masqué sur ordinateur (conservé sur mobile pour le menu)
 
+## 2026-11-30 — Billetterie payée sur HelloAsso (photo de classe)
+
+- SQL 074 (appliquée) : `billetteries.paiement_direct`, activé pour `photo-de-classe` seulement
+- `ticket.html` : si `paiement_direct`, bouton vers la page HelloAsso de la campagne (montant classé dans la campagne et non dans "Checkout")
+- `helloasso-webhook` (déployée, `--no-verify-jwt`) : un paiement fait sur une campagne n'est plus rapproché d'une autre inscription au même e-mail ; avec `paiement_direct`, inscription + mail de confirmation
+
 ## 2026-11-29 — Calendrier de l'Avent
 
 - `calendrier.html` (public, adresse `/calendrier`) : boule de Noël au zigzag du logo, 14 cases (jours d'école du 1 au 18/12), inscription unique avec le compte étudiant, lots gagnés

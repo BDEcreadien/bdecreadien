@@ -537,6 +537,16 @@
       `).join('');
     }
 
+    // Paiement directement sur la page HelloAsso : le montant est classé dans la campagne
+    function renderPaiementDirect() {
+      const url = 'https://www.helloasso.com/associations/bde-creadien/evenements/' + encodeURIComponent(_cfg.hello_asso_form_slug);
+      document.querySelector('.bt-card-body:has(#bt-tarifs)').innerHTML = `
+        <a class="bt-cta" href="${url}" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;">Payer sur HelloAsso</a>
+        <div class="bt-payment-note">Le tarif se choisit et se paie sur <b>HelloAsso</b>. Tu reçois ensuite un e-mail de confirmation.</div>`;
+      document.getElementById('bt-form-card').style.display = 'none';
+      document.getElementById('bt-account-banner').style.display = 'none';
+    }
+
     function btSelectTarif(id) { _tarifSelId = id; renderTarifs(); renderTotal(); }
 
     function btChangeQty(delta) {
@@ -910,6 +920,7 @@
         .select('id').eq('actif', true).eq('billetterie_slug', slug).limit(1);
       _hasPromos = !!(promoRows?.length);
       renderPage();
+      if (_cfg?.paiement_direct && _cfg.hello_asso_form_slug) { renderPaiementDirect(); return; }
       btChangeQty(0);
 
       // Badge places restantes
