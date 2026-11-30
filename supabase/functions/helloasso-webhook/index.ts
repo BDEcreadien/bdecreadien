@@ -31,8 +31,6 @@ async function sendConfirmationEmail(to: string, prenom: string, nom: string, ev
       <p style="margin:0 0 12px;font-size:14px;color:#444;line-height:1.5">Pour rejoindre le groupe et rester informé(e) des activités :</p>
       <a href="${whatsappUrl}" style="display:inline-block;padding:14px 32px;background:#25D366;color:white;border-radius:12px;font-size:15px;font-weight:700;text-decoration:none;font-family:Arial,sans-serif;">Rejoindre le groupe WhatsApp</a>
     </div>` : ''
-  prenom = escapeHtml(prenom)
-  tarifNom = escapeHtml(tarifNom)
   const html = `<!DOCTYPE html><html><head><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
 <body style="margin:0;padding:16px;background:white;font-family:sans-serif;color-scheme:light">
 <div style="max-width:560px;margin:0 auto;border:1px solid #ebe6f5;border-radius:16px;overflow:hidden;color:#1a0030">
@@ -42,9 +40,10 @@ async function sendConfirmationEmail(to: string, prenom: string, nom: string, ev
   </div>
   <div style="background:white;padding:24px 28px">
     <p style="margin:0 0 8px;font-size:15px">Salut <strong>${prenom}</strong>,</p>
-    <p style="margin:0 0 20px;font-size:17px;font-weight:700;color:#16a34a">Ton paiement est confirmé !</p>
+    <p style="margin:0 0 20px;font-size:17px;font-weight:700;color:#16a34a">Ton inscription est confirmée !</p>
     <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:#444">
       Ton paiement pour <strong>${eventTitre}</strong> a bien été reçu et validé.
+      ${tarifNom ? `Tu es inscrit(e) en tant que <strong>${tarifNom}</strong>.` : ''} Bienvenue !
     </p>
     <div style="background:#f9f5ff;border-radius:12px;padding:16px 20px;margin-bottom:20px;">
       ${tarifNom ? `<p style="margin:0 0 4px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:0.5px">Tarif</p>
@@ -60,59 +59,7 @@ async function sendConfirmationEmail(to: string, prenom: string, nom: string, ev
   </div>
 </div>
 </body></html>`
-  const res = await sendEmail(RESEND, { from: FROM, to: [to], subject: `${eventTitre} : ton paiement est confirmé`, html }).catch(() => null)
-  if (!res?.ok) console.error('[HA webhook] confirmation email failed', billetterieSlug, res?.status)
-}
-
-function escapeHtml(s: string) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
-// Billetterie correspondant à une campagne HelloAsso (les paiements du site arrivent en "Checkout")
-async function findBilletterieByForm(formSlug: string) {
-  if (!formSlug) return null
-  const { data } = await supa.from('billetteries')
-    .select('id, slug, titre, paiement_direct').eq('hello_asso_form_slug', formSlug).limit(1)
-  return data?.[0] ?? null
-}
-
-// Paiement fait sur la page HelloAsso d'une billetterie. Il n'est jamais rapproché d'une autre
-// inscription portant le même e-mail. Inscription et mail seulement si paiement_direct est activé.
-async function handleDirectPayment(order: any, bil: any, formSlug: string, email: string) {
-  const { data: dejaRecu } = await supa.from('billetterie_ventes')
-    .select('id').eq('hello_asso_order_id', order?.id).limit(1)
-  await upsertVenteFromOrder(order, formSlug)
-  if (!bil.paiement_direct || !email || dejaRecu?.length) return
-
-  const noms: string[] = (order?.items ?? []).filter((i: any) => i?.type !== 'Donation')
-    .map((i: any) => i?.tierName ?? i?.name ?? 'Billet')
-  const tarif = [...new Set(noms)].map(n => {
-    const nb = noms.filter(x => x === n).length
-    return nb > 1 ? `${nb} × ${n}` : n
-  }).join(', ')
-  const quantite = noms.length || 1
-  const prenom = order?.payer?.firstName ?? ''
-  const nom = order?.payer?.lastName ?? ''
-
-  const { data: existantes } = await supa.from('billetterie_inscriptions')
-    .select('id, statut, quantite, tarif_nom').eq('billetterie_slug', bil.slug)
-    .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
-    .not('statut', 'in', '("annulee","remboursee")').limit(1)
-  const insc = existantes?.[0]
-  const cumul = insc?.statut === 'payee' // deuxième achat : on additionne
-  const { error } = insc
-    ? await supa.from('billetterie_inscriptions').update({
-        statut: 'payee',
-        quantite: cumul ? (insc.quantite ?? 1) + quantite : quantite,
-        tarif_nom: cumul && insc.tarif_nom ? `${insc.tarif_nom}, ${tarif}` : tarif,
-      }).eq('id', insc.id)
-    : await supa.from('billetterie_inscriptions').insert({
-        billetterie_id: bil.id, billetterie_slug: bil.slug, prenom, nom, email,
-        tarif_nom: tarif, quantite, statut: 'payee',
-      })
-  if (error) console.error('[HA webhook] inscription failed', bil.slug, error)
-
-  await sendConfirmationEmail(email, prenom, nom, bil.titre, tarif, 1, order?.amount?.total ?? 0, bil.slug)
+  await sendEmail(RESEND, { from: FROM, to: [to], subject: `Ton inscription à ${eventTitre} est confirmée !`, html }).catch(() => {})
 }
 
 const cors = {
@@ -167,6 +114,13 @@ async function findProfilByEmail(email: string) {
   // Auth users : lookup via profils.email si la colonne existe, sinon via rpc
   const { data } = await supa.from('profils').select('id').eq('email', norm).maybeSingle()
   return data?.id ?? null
+}
+
+// Campagne HelloAsso d'une billetterie (les paiements faits depuis le site arrivent en "Checkout")
+async function estUneCampagne(formSlug: string) {
+  if (!formSlug) return false
+  const { data } = await supa.from('billetteries').select('id').eq('hello_asso_form_slug', formSlug).limit(1)
+  return !!data?.length
 }
 
 async function upsertVenteFromOrder(order: any, formSlug: string) {
@@ -327,9 +281,10 @@ Deno.serve(async (req) => {
         const formSlug = data?.formSlug ?? data?.form?.formSlug ?? ''
         const payerEmail = (data?.payer?.email ?? '').trim().toLowerCase()
 
-        const campagne = data?.metadata?.billetterie_slug ? null : await findBilletterieByForm(formSlug)
-        if (campagne) {
-          await handleDirectPayment(data, campagne, formSlug, payerEmail)
+        // Paiement fait directement sur la page HelloAsso : la vente est enregistrée, sans la
+        // rapprocher d'une autre inscription portant le même e-mail
+        if (!data?.metadata?.billetterie_slug && await estUneCampagne(formSlug)) {
+          await upsertVenteFromOrder(data, formSlug)
           return ok()
         }
 
