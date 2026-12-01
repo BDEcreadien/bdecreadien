@@ -80,6 +80,7 @@
       <input type="text" id="periode" placeholder="2026-2027">
       <label for="dossier">Dossier à importer</label>
       <input type="file" id="dossier" webkitdirectory multiple>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500;color:var(--noir);margin-top:12px"><input type="checkbox" id="remplacer" style="width:20px;height:20px"> Remplacer les photos déjà en ligne (même année scolaire, même classe, même numéro)</label>
       <div id="plan" style="margin-top:12px"></div>
       <div class="barre-progres" id="progres" hidden><i></i></div>
       <p class="note" id="etat-import" role="status"></p>
@@ -162,19 +163,19 @@
       c.fichiers.slice(0, 9).forEach((f, i) => aImporter.push({ annee: c.annee, classe: c.classe, position: i + 1, fichier: f }));
     }
     const racine = ($('dossier').files[0]?.webkitRelativePath || '').split('/')[0];
-    const m = /(\d{2})\D+(\d{2})/.exec(racine);
-    if (!$('periode').value.trim() && racine) $('periode').value = m ? `20${m[1]}-20${m[2]}` : racine;
+    const m = /(\d{4}|\d{2})\D+(\d{4}|\d{2})/.exec(racine);
+    if (!$('periode').value.trim() && m) $('periode').value = m.slice(1).map(x => x.length === 2 ? '20' + x : x).join('-');
     const groupes = [...new Set(aImporter.map(x => x.annee))].sort(natural);
     $('plan').innerHTML = aImporter.length
       ? `<div class="defile"><table><thead><tr><th>Dossier</th><th>Classes</th><th>Photos</th></tr></thead><tbody>${groupes.map(g => {
           const l = aImporter.filter(x => x.annee === g);
           return `<tr><td>${esc(g)}</td><td>${new Set(l.map(x => x.classe)).size}</td><td>${l.length}</td></tr>`;
-        }).join('')}</tbody></table></div><p class="note">Total : ${aImporter.length} photos. Les photos déjà en ligne à la même place sont ignorées.</p>`
+        }).join('')}</tbody></table></div><p class="note">Total : ${aImporter.length} photos. Les photos déjà en ligne à la même place sont ignorées, sauf si tu coches « Remplacer ».</p>`
       : '<p class="note" style="color:#b91c1c">Aucune photo trouvée. Choisis le dossier de l\'année (il doit contenir les dossiers d\'années, puis de classes).</p>';
     $('btn-import').disabled = !aImporter.length;
   }
 
-  async function filigrane(fichier) {
+  async function filigrane(fichier, annee) {
     const bmp = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
     const k = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
     const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
@@ -185,19 +186,29 @@
     ctx.font = `700 ${Math.round(w / 17)}px "Barlow Condensed", Arial, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 2;
     const pas = Math.round(w / 2.2), ligne = Math.round(w / 5.2);
+    const petit = `700 ${Math.round(w / 40)}px "Barlow Condensed", Arial, sans-serif`, grand = ctx.font, decalage = Math.round(w / 21);
     for (let y = -h, r = 0; y < h; y += ligne, r++) for (let x = -w - (r % 2) * pas / 2; x < w; x += pas) {
+      ctx.font = grand; ctx.lineWidth = 2;
       ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.strokeText('BDE CREADIEN', x, y);
       ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText('BDE CREADIEN', x, y);
+      // l'année scolaire fait partie de l'image, comme le filigrane
+      ctx.font = petit; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.strokeText(annee, x, y + decalage);
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(annee, x, y + decalage);
     }
     ctx.restore();
     return new Promise((ok, ko) => canvas.toBlob(b => b ? ok(b) : ko(new Error('image illisible')), 'image/jpeg', 0.72));
   }
 
   async function importer() {
-    const periode = $('periode').value.trim();
-    if (!periode) return toast('Indique l\'année scolaire', true);
-    const existants = new Set(photos.map(p => [p.periode, p.annee, p.classe, p.position].join('|')));
-    const liste = aImporter.filter(x => !existants.has([periode, x.annee, x.classe, x.position].join('|')));
+    const saisie = $('periode').value.trim().replace(/\s*[\/\s_]\s*/g, '-');
+    if (!/^\d{4}-\d{4}$/.test(saisie)) return toast('Écris l\'année scolaire sous la forme 2026-2027', true);
+    const periode = saisie; $('periode').value = periode;
+    const annee = 'Année ' + periode.replace('-', '/');
+    const remplacer = $('remplacer').checked;
+    const existantes = new Map(photos.map(p => [[p.periode, p.annee, p.classe, p.position].join('|'), p]));
+    const cle = x => [periode, x.annee, x.classe, x.position].join('|');
+    const liste = aImporter.filter(x => remplacer || !existantes.has(cle(x)));
     const ignorees = aImporter.length - liste.length;
     $('btn-import').disabled = true; $('dossier').disabled = true; $('progres').hidden = false;
     const avertir = e => { e.preventDefault(); e.returnValue = ''; };
@@ -206,18 +217,22 @@
     for (const x of liste) {
       $('etat-import').textContent = `Envoi ${faites + 1} / ${liste.length} : ${x.annee} / ${x.classe}`;
       try {
-        const blob = await filigrane(x.fichier);
+        const blob = await filigrane(x.fichier, annee);
         const chemin = `${slug(periode)}/${slug(x.annee)}/${slug(x.classe)}/${x.position}-${Date.now().toString(36)}.jpg`;
         const { error: e1 } = await sb.storage.from('photos-classes').upload(chemin, blob, { contentType: 'image/jpeg' });
         if (e1) throw e1;
-        const { error: e2 } = await sb.from('photos_classes').insert({ periode, annee: x.annee, classe: x.classe, position: x.position, chemin });
+        const ancienne = existantes.get(cle(x));
+        const { error: e2 } = ancienne
+          ? await sb.from('photos_classes').update({ chemin }).eq('id', ancienne.id)
+          : await sb.from('photos_classes').insert({ periode, annee: x.annee, classe: x.classe, position: x.position, chemin });
         if (e2) { await sb.storage.from('photos-classes').remove([chemin]); throw e2; }
+        if (ancienne) await sb.storage.from('photos-classes').remove([ancienne.chemin]);
       } catch (e) { erreurs.push(`${x.classe} photo ${x.position} (${e.message || 'erreur'})`); }
       faites++;
       $('progres').firstElementChild.style.width = Math.round(faites / liste.length * 100) + '%';
     }
     removeEventListener('beforeunload', avertir);
-    $('etat-import').textContent = `${liste.length - erreurs.length} photo(s) importée(s)` + (ignorees ? `, ${ignorees} déjà en ligne` : '') + (erreurs.length ? `. Échecs : ${erreurs.join(' ; ')}` : '.');
+    $('etat-import').textContent = `${liste.length - erreurs.length} photo(s) importée(s)` + (ignorees ? `, ${ignorees} déjà en ligne (ignorée${ignorees > 1 ? 's' : ''})` : '') + (erreurs.length ? `. Échecs : ${erreurs.join(' ; ')}` : '.');
     $('dossier').disabled = false; $('dossier').value = ''; $('plan').innerHTML = ''; aImporter = []; $('progres').hidden = true;
     await charger();
   }
