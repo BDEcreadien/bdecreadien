@@ -23,6 +23,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - SQL 075 (appliquée) : bucket privé `photos-classes`, tables `photos_classes`, `photos_commandes`, `photos_commande_items`, fonctions `photos_prix` (1 = 3 €, 2 = 5 €, puis 1,50 € la photo), `photos_commander`, `photos_statut`
 - `functions/api/photos-commande.js` : prix calculé en base, paiement HelloAsso Checkout ; `helloasso-webhook` (déployée, `--no-verify-jwt`) relie le paiement à la commande par `checkoutIntentId` (les métadonnées ne reviennent pas) et envoie le mail de confirmation
 - Les aperçus sont filigranés dans le navigateur au moment de l'import ; les originaux restent chez le bureau (livraison papier, pas de numérique)
+- `/photos?demo=1` (bureau uniquement) : fausses photos pour voir le rendu, paiement désactivé
 - Dossier "année" (1A, 2A...) affiché "1ère année", "2ème année"... (voir `libelleAnnee` dans `photos.html`)
 
 ## 2026-12-01 — Calendrier de l'Avent retiré

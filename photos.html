@@ -4,103 +4,164 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Photos de classe - BDE CREAD Lyon</title>
-  <meta name="description" content="Choisis tes photos de classe, paie en ligne et récupère-les en tirage papier.">
+  <meta name="description" content="Retrouve ta classe, choisis tes photos et récupère-les en tirage papier.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#460186">
+  <meta name="theme-color" content="#2a0057">
   <link rel="icon" href="/favicon-v2.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --violet:#460186; --rose:#D2396D; --orange:#FF741F; --noir:#1A1A2E; --gris:#F5F4FF; --trait:#e4def2; --doux:#6b6280; --vert:#16a34a; }
+    :root { --violet:#460186; --nuit:#2a0057; --rose:#D2396D; --orange:#FF741F; --noir:#1A1A2E; --gris:#F5F4FF; --trait:#e4def2; --doux:#6b6280; --vert:#16a34a;
+      --groupe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd9c2'/%3E%3Cstop offset='1' stop-color='%23f3b6d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='90' fill='url(%23g)'/%3E%3Cg fill='%23460186' fill-opacity='.55'%3E%3Ccircle cx='20' cy='42' r='7'/%3E%3Ccircle cx='38' cy='40' r='7'/%3E%3Ccircle cx='56' cy='42' r='7'/%3E%3Ccircle cx='74' cy='40' r='7'/%3E%3Ccircle cx='92' cy='42' r='7'/%3E%3Ccircle cx='29' cy='64' r='7'/%3E%3Ccircle cx='47' cy='62' r='7'/%3E%3Ccircle cx='65' cy='64' r='7'/%3E%3Ccircle cx='83' cy='62' r='7'/%3E%3Ccircle cx='101' cy='64' r='7'/%3E%3C/g%3E%3Cg fill='%23460186' fill-opacity='.35'%3E%3Crect x='13' y='50' width='14' height='16' rx='6'/%3E%3Crect x='31' y='48' width='14' height='16' rx='6'/%3E%3Crect x='49' y='50' width='14' height='16' rx='6'/%3E%3Crect x='67' y='48' width='14' height='16' rx='6'/%3E%3Crect x='85' y='50' width='14' height='16' rx='6'/%3E%3Crect x='22' y='72' width='14' height='18' rx='6'/%3E%3Crect x='40' y='70' width='14' height='20' rx='6'/%3E%3Crect x='58' y='72' width='14' height='18' rx='6'/%3E%3Crect x='76' y='70' width='14' height='20' rx='6'/%3E%3Crect x='94' y='72' width='14' height='18' rx='6'/%3E%3C/g%3E%3C/svg%3E"); }
     * { box-sizing:border-box; margin:0; padding:0; }
     [hidden] { display:none !important; }
-    body { font-family:'Barlow', sans-serif; background:var(--gris); color:var(--noir); font-size:16px; line-height:1.5; min-height:100dvh; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+    body { font-family:'Barlow', sans-serif; background:var(--gris); color:var(--noir); font-size:16px; line-height:1.5; min-height:100dvh; padding-bottom:calc(100px + env(safe-area-inset-bottom)); }
     a { color:var(--violet); }
     :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
 
-    .hero { background:linear-gradient(135deg, var(--violet) 0%, #9B1889 40%, var(--rose) 68%, var(--orange) 100%); color:#fff; text-align:center; padding:34px 16px 70px; }
-    .hero small { display:block; font:600 12px 'Barlow Condensed', sans-serif; letter-spacing:4px; text-transform:uppercase; opacity:.8; }
-    .hero h1 { font:400 clamp(44px, 12vw, 72px)/1 'Bebas Neue', sans-serif; letter-spacing:2px; margin:6px 0 12px; }
-    .prix { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:30px; padding:6px 18px; font-size:14px; font-weight:600; }
-    main { max-width:760px; margin:-40px auto 0; padding:0 16px; position:relative; }
-    .carte { background:#fff; border-radius:20px; box-shadow:0 10px 40px rgba(70,1,134,.12); padding:20px; }
-    .carte + .carte { margin-top:16px; }
+    /* ── Entête ─────────────────────────────────────────── */
+    .hero { position:relative; overflow:hidden; color:#fff; text-align:center; padding:44px 16px 112px;
+      background:radial-gradient(700px 360px at 85% 0, rgba(255,116,31,.55), transparent 70%), radial-gradient(640px 380px at 8% 20%, rgba(210,57,109,.55), transparent 70%), linear-gradient(160deg, var(--nuit), var(--violet) 55%, #7a0a8f); }
+    .hero::after { content:''; position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.35) 1.2px, transparent 1.8px); background-size:44px 44px; opacity:.25; pointer-events:none; }
+    .hero > * { position:relative; z-index:1; }
+    .hero small { display:block; font:600 13px 'Barlow Condensed', sans-serif; letter-spacing:5px; text-transform:uppercase; opacity:.85; }
+    .hero h1 { font:400 clamp(54px, 15vw, 120px)/.95 'Bebas Neue', sans-serif; letter-spacing:3px; margin:8px 0 14px; background:linear-gradient(100deg, #fff 30%, #ffd9c2 70%, #ffb38a); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; }
+    .hero p.accroche { max-width:520px; margin:0 auto; font-size:clamp(16px, 4vw, 19px); opacity:.92; }
+    .cadre { position:absolute !important; z-index:0 !important; width:clamp(78px, 15vw, 170px); aspect-ratio:3/4; background:#fff; padding:6px 6px 22px; border-radius:6px; box-shadow:0 18px 40px rgba(0,0,0,.35); animation:flotte 7s ease-in-out infinite; }
+    .cadre i { display:block; width:100%; height:100%; background:var(--groupe) center/cover; border-radius:3px; }
+    .cadre.a { left:max(2%, calc(50% - 560px)); top:34px; transform:rotate(-9deg); }
+    .cadre.b { right:max(2%, calc(50% - 560px)); top:54px; transform:rotate(8deg); animation-delay:-3s; }
+    .cadre.c { left:max(10%, calc(50% - 440px)); bottom:96px; transform:rotate(6deg); width:clamp(60px, 10vw, 120px); animation-delay:-5s; opacity:.95; }
+    @keyframes flotte { 50% { translate:0 -10px; } }
+    @media (max-width:1300px) { .cadre.c { display:none; } }
+    @media (max-width:560px) { .cadre.c { display:none; } .cadre.a { top:20px; left:-14px; } .cadre.b { top:30px; right:-14px; } }
+
+    .tarifs { position:relative; z-index:2; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; max-width:860px; margin:-74px auto 0; padding:0 16px; }
+    .tarif { flex:1 1 190px; max-width:260px; background:#fff; border-radius:20px; padding:16px 14px 14px; text-align:center; box-shadow:0 14px 40px rgba(42,0,87,.22); position:relative; }
+    .tarif strong { display:block; font:400 46px/1 'Bebas Neue', sans-serif; letter-spacing:1px; background:linear-gradient(100deg, var(--violet), var(--rose) 60%, var(--orange)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .tarif span { font-weight:600; font-size:15px; }
+    .tarif em { position:absolute; top:-11px; left:50%; translate:-50% 0; background:var(--orange); color:#fff; font:700 11px 'Barlow Condensed', sans-serif; letter-spacing:2px; text-transform:uppercase; padding:3px 12px; border-radius:12px; font-style:normal; white-space:nowrap; }
+
+    @media (max-width:560px) { .tarifs { gap:8px; margin-top:-64px; padding:0 10px; flex-wrap:nowrap; } .tarif { flex:1 1 0; min-width:0; padding:12px 4px 10px; border-radius:16px; } .tarif strong { font-size:34px; } .tarif span { font-size:12px; display:block; line-height:1.2; } .tarif em { font-size:9px; padding:2px 8px; letter-spacing:1px; } .hero { padding-bottom:96px; } }
+    main { max-width:900px; margin:22px auto 0; padding:0 16px; }
+    .carte { background:#fff; border-radius:24px; box-shadow:0 10px 40px rgba(70,1,134,.1); padding:22px; }
+
+    .etapes { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; list-style:none; margin-bottom:22px; }
+    .etapes li { text-align:center; font-size:13.5px; line-height:1.3; color:var(--doux); }
+    .etapes b { display:flex; align-items:center; justify-content:center; width:34px; height:34px; margin:0 auto 6px; border-radius:50%; background:linear-gradient(135deg, var(--violet), var(--rose)); color:#fff; font:400 20px 'Bebas Neue', sans-serif; }
 
     .barre { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-    .fil { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font:600 15px 'Barlow Condensed', sans-serif; letter-spacing:.5px; }
+    .fil { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font:600 16px 'Barlow Condensed', sans-serif; letter-spacing:.5px; }
     .fil button { background:none; border:0; color:var(--violet); font:inherit; cursor:pointer; text-decoration:underline; padding:4px 0; }
     .fil span { color:var(--doux); }
-    h2 { font:400 30px/1.1 'Bebas Neue', sans-serif; letter-spacing:1px; margin-bottom:12px; }
-    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 22px; border:0; border-radius:26px; background:linear-gradient(100deg, var(--violet), var(--rose) 60%, var(--orange)); color:#fff; font:700 16px 'Barlow', sans-serif; cursor:pointer; text-decoration:none; }
-    .btn:disabled { opacity:.5; cursor:default; }
+    h2 { font:400 34px/1.05 'Bebas Neue', sans-serif; letter-spacing:1px; margin-bottom:14px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:10px 24px; border:0; border-radius:26px; background:linear-gradient(100deg, var(--violet), var(--rose) 60%, var(--orange)); color:#fff; font:700 16px 'Barlow', sans-serif; cursor:pointer; text-decoration:none; transition:transform .12s, box-shadow .12s; box-shadow:0 8px 22px rgba(210,57,109,.3); }
+    .btn:hover:not(:disabled) { transform:translateY(-1px); }
+    .btn:disabled { opacity:.5; cursor:default; box-shadow:none; }
     .btn-contour { background:#fff; color:var(--violet); box-shadow:inset 0 0 0 2px var(--violet); }
-    .btn-petit { min-height:36px; padding:6px 14px; font-size:14px; }
+    .btn-petit { min-height:38px; padding:6px 16px; font-size:14px; }
 
     .periodes { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
-    .periodes button { border:2px solid var(--trait); background:#fff; color:var(--noir); border-radius:20px; padding:4px 14px; font:700 14px 'Barlow', sans-serif; cursor:pointer; }
+    .periodes button { border:2px solid var(--trait); background:#fff; color:var(--noir); border-radius:20px; padding:4px 16px; font:700 14px 'Barlow', sans-serif; cursor:pointer; }
     .periodes button[aria-pressed=true] { border-color:var(--violet); background:#efe7fb; color:var(--violet); }
 
-    .dossiers { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
-    .dossier { position:relative; border:2px solid var(--trait); background:#fff; border-radius:16px; padding:14px 12px 12px; text-align:center; cursor:pointer; font-family:inherit; color:var(--noir); transition:transform .12s, border-color .12s; }
-    .dossier:hover { transform:translateY(-2px); border-color:var(--violet); }
-    .dossier svg { width:64px; height:52px; display:block; margin:0 auto 6px; }
-    .dossier strong { display:block; font:400 24px/1.1 'Bebas Neue', sans-serif; letter-spacing:1px; }
-    .dossier span { font-size:13px; color:var(--doux); }
-    .dossier .pastille { position:absolute; top:8px; right:8px; min-width:24px; height:24px; padding:0 7px; border-radius:12px; background:var(--rose); color:#fff; font:700 13px/24px 'Barlow', sans-serif; }
+    /* ── Dossiers ────────────────────────────────────────── */
+    .dossiers { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px; }
+    .dossier { position:relative; border:0; background:linear-gradient(180deg, #faf7ff, #f0e9fb); border-radius:20px; padding:26px 12px 16px; text-align:center; cursor:pointer; font-family:inherit; color:var(--noir); transition:transform .15s, box-shadow .15s; box-shadow:0 2px 0 var(--trait); }
+    .dossier:hover { transform:translateY(-4px); box-shadow:0 14px 30px rgba(70,1,134,.18); }
+    .dossier .piles { position:relative; display:block; height:84px; margin-bottom:8px; }
+    .dossier .piles i { position:absolute; bottom:18px; width:46px; height:56px; background:#fff; padding:3px 3px 9px; border-radius:3px; box-shadow:0 4px 12px rgba(0,0,0,.18); }
+    .dossier .piles i::after { content:''; display:block; width:100%; height:100%; background:var(--groupe) center/cover; border-radius:2px; }
+    .dossier .piles i:nth-child(1) { left:calc(50% - 46px); rotate:-12deg; } .dossier .piles i:nth-child(2) { left:calc(50% - 4px); rotate:10deg; } .dossier .piles i:nth-child(3) { left:calc(50% - 25px); bottom:26px; rotate:-2deg; }
+    .dossier .piles svg { position:absolute; left:50%; bottom:0; translate:-50% 0; width:84px; height:42px; }
+    .dossier strong { display:block; font:400 28px/1.05 'Bebas Neue', sans-serif; letter-spacing:1px; }
+    .dossier span.sous { font-size:13px; color:var(--doux); }
+    .dossier .pastille { position:absolute; top:10px; right:10px; min-width:26px; height:26px; padding:0 8px; border-radius:13px; background:var(--rose); color:#fff; font:700 13px/26px 'Barlow', sans-serif; font-style:normal; }
 
-    .photos { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
-    .photo { border:3px solid var(--trait); border-radius:16px; overflow:hidden; background:#fff; }
-    .photo.choisie { border-color:var(--rose); }
-    .photo button.zoom { display:block; width:100%; border:0; padding:0; background:#e9e4f5; cursor:zoom-in; aspect-ratio:4/3; }
-    .photo img { width:100%; height:100%; object-fit:cover; display:block; }
-    .photo footer { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; }
-    .photo footer span { font-weight:700; }
+    .classes { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:14px; }
+    .classe { position:relative; border:0; padding:0; border-radius:18px; overflow:hidden; cursor:pointer; aspect-ratio:4/3; background:var(--groupe) center/cover; font-family:inherit; color:#fff; text-align:left; box-shadow:0 8px 22px rgba(42,0,87,.2); transition:transform .15s, box-shadow .15s; }
+    .classe:hover { transform:translateY(-4px) scale(1.01); box-shadow:0 16px 34px rgba(42,0,87,.3); }
+    .classe img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .classe::after { content:''; position:absolute; inset:auto 0 0 0; height:62%; background:linear-gradient(180deg, transparent, rgba(26,0,56,.9)); }
+    .classe .legende { position:absolute; left:12px; right:12px; bottom:10px; z-index:1; }
+    .classe strong { display:block; font:400 32px/1 'Bebas Neue', sans-serif; letter-spacing:1px; }
+    .classe .sous { font-size:13px; opacity:.9; }
+    .classe .pastille { position:absolute; top:10px; right:10px; z-index:2; min-width:26px; height:26px; padding:0 8px; border-radius:13px; background:var(--rose); color:#fff; font:700 13px/26px 'Barlow', sans-serif; font-style:normal; }
 
-    .vide { text-align:center; color:var(--doux); padding:26px 8px; }
+    .photos { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:18px; }
+    .photo { background:#fff; border-radius:8px; padding:10px 10px 0; box-shadow:0 10px 30px rgba(42,0,87,.2); transition:transform .15s, box-shadow .15s; position:relative; }
+    .photo:nth-child(odd) { rotate:-.8deg; } .photo:nth-child(even) { rotate:.8deg; }
+    .photo.choisie { box-shadow:0 0 0 4px var(--rose), 0 14px 34px rgba(210,57,109,.35); }
+    .photo.choisie::before { content:'✓'; position:absolute; top:-10px; right:-10px; z-index:2; width:34px; height:34px; border-radius:50%; background:var(--rose); color:#fff; font:700 20px/34px 'Barlow', sans-serif; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,.25); }
+    .photo button.zoom { display:block; position:relative; width:100%; border:0; padding:0; background:var(--groupe) center/cover; cursor:zoom-in; aspect-ratio:4/3; overflow:hidden; }
+    .photo img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s; }
+    .photo button.zoom:hover img { transform:scale(1.04); }
+    .photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 4px 12px; }
+    .photo figcaption span { font:400 24px 'Bebas Neue', sans-serif; letter-spacing:1px; }
+
+    .vide { text-align:center; padding:30px 10px 14px; }
+    .vide .cadres { position:relative; width:220px; height:130px; margin:0 auto 18px; }
+    .vide .cadres i { position:absolute; width:86px; height:108px; background:#fff; padding:5px 5px 18px; border-radius:5px; box-shadow:0 10px 26px rgba(42,0,87,.22); }
+    .vide .cadres i::after { content:''; display:block; width:100%; height:100%; background:var(--groupe) center/cover; border-radius:3px; }
+    .vide .cadres i:nth-child(1) { left:10px; top:14px; rotate:-10deg; } .vide .cadres i:nth-child(2) { left:67px; top:0; rotate:3deg; z-index:1; } .vide .cadres i:nth-child(3) { right:10px; top:16px; rotate:11deg; }
+    .vide h3 { font:400 34px/1.1 'Bebas Neue', sans-serif; letter-spacing:1px; }
+    .vide p { color:var(--doux); max-width:420px; margin:6px auto 16px; }
+    .vide .actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
     .bandeau { border-radius:14px; padding:12px 16px; margin-bottom:14px; font-weight:600; }
     .bandeau.ok { background:#dcfce7; color:#14532d; } .bandeau.info { background:#efe7fb; color:var(--violet); } .bandeau.erreur { background:#fee2e2; color:#7f1d1d; }
+    .bandeau.demo { background:#fff4d6; color:#7a4b00; }
+    .note { font-size:13px; color:var(--doux); margin-top:12px; }
 
-    .panier { position:fixed; left:0; right:0; bottom:0; z-index:20; background:#fff; border-top:1px solid var(--trait); box-shadow:0 -8px 30px rgba(70,1,134,.14); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
-    .panier div { max-width:760px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .panier strong { font:400 26px/1 'Bebas Neue', sans-serif; letter-spacing:1px; color:var(--violet); display:block; }
+    .panier { position:fixed; left:0; right:0; bottom:0; z-index:20; background:rgba(255,255,255,.96); backdrop-filter:blur(8px); border-top:1px solid var(--trait); box-shadow:0 -10px 34px rgba(70,1,134,.18); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+    .panier div { max-width:900px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .panier strong { font:400 32px/1 'Bebas Neue', sans-serif; letter-spacing:1px; color:var(--violet); display:block; }
     .panier small { color:var(--doux); }
 
-    dialog { margin:auto; border:0; border-radius:22px; padding:22px; width:min(480px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; color:var(--noir); }
-    dialog::backdrop { background:rgba(26,26,46,.7); }
-    dialog.large { width:min(900px, calc(100vw - 24px)); padding:12px; background:#111; }
-    dialog.large img { width:100%; max-height:calc(100dvh - 90px); object-fit:contain; display:block; }
+    dialog { margin:auto; border:0; border-radius:24px; padding:24px; width:min(500px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; color:var(--noir); }
+    dialog::backdrop { background:rgba(26,0,56,.75); backdrop-filter:blur(3px); }
+    dialog[open] { animation:ouvre .25s ease-out; } @keyframes ouvre { from { transform:scale(.94); opacity:0; } }
+    dialog.large { width:min(960px, calc(100vw - 24px)); padding:12px; background:#111; }
+    dialog.large img { width:100%; max-height:calc(100dvh - 100px); object-fit:contain; display:block; }
     .ligne { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--trait); }
     .ligne:last-of-type { border-bottom:0; }
     .total { display:flex; justify-content:space-between; align-items:baseline; margin:14px 0; font-weight:700; }
-    .total strong { font:400 36px/1 'Bebas Neue', sans-serif; color:var(--violet); }
-    .note { font-size:13px; color:var(--doux); margin-top:10px; }
+    .total strong { font:400 44px/1 'Bebas Neue', sans-serif; color:var(--violet); }
     .statut { display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:700; background:#efe7fb; color:var(--violet); }
     .statut.payee { background:#dcfce7; color:#14532d; } .statut.annulee { background:#f1f1f4; color:#666; }
+    @media (prefers-reduced-motion:reduce) { .cadre, dialog[open] { animation:none; } }
   </style>
 </head>
 <body>
 <header class="hero">
+  <span class="cadre a" aria-hidden="true"><i></i></span><span class="cadre b" aria-hidden="true"><i></i></span><span class="cadre c" aria-hidden="true"><i></i></span>
   <small>BDE CREAD Lyon</small>
   <h1>Photos de classe</h1>
-  <p class="prix"><span>1 photo : 3 €</span><span>2 photos : 5 €</span><span>puis 1,50 € la photo</span></p>
+  <p class="accroche">Retrouve ta classe, choisis tes photos : on te les remet en tirage papier.</p>
 </header>
+<div class="tarifs" aria-label="Tarifs">
+  <div class="tarif"><strong>3 €</strong><span>1 photo</span></div>
+  <div class="tarif"><em>Le plus choisi</em><strong>5 €</strong><span>Pack 2 photos</span></div>
+  <div class="tarif"><strong>1,50 €</strong><span>chaque photo en plus</span></div>
+</div>
 
 <main>
   <section class="carte" id="porte" hidden>
-    <h2>Connecte-toi pour voir les photos</h2>
-    <p style="margin-bottom:16px">Les photos sont visibles uniquement par les étudiants connectés.</p>
-    <a class="btn" id="lien-connexion" href="/connexion.html?next=%2Fphotos">Se connecter</a>
+    <div class="vide"><div class="cadres" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h3>Connecte-toi pour voir les photos</h3>
+      <p>Les photos de classe sont visibles uniquement par les étudiants connectés.</p>
+      <div class="actions"><a class="btn" id="lien-connexion" href="/connexion.html?next=%2Fphotos">Se connecter</a></div></div>
   </section>
 
   <section class="carte" id="contenu" hidden>
     <div id="messages"></div>
+    <ol class="etapes" id="etapes"><li><b>1</b>Choisis tes photos</li><li><b>2</b>Paie en ligne</li><li><b>3</b>Récupère ton tirage papier</li></ol>
     <div class="barre">
       <nav class="fil" id="fil" aria-label="Dossier"></nav>
       <button class="btn btn-contour btn-petit" id="btn-commandes" type="button">Mes commandes</button>
     </div>
     <div class="periodes" id="periodes" role="group" aria-label="Année scolaire"></div>
-    <div id="vue"><p class="vide">Chargement…</p></div>
+    <div id="vue"><p class="note" style="text-align:center">Chargement…</p></div>
   </section>
 </main>
 
@@ -123,7 +184,7 @@
 
 <dialog id="dlg-commandes">
   <h2>Mes commandes</h2>
-  <div id="liste-commandes"><p class="vide">Chargement…</p></div>
+  <div id="liste-commandes"><p class="note">Chargement…</p></div>
   <form method="dialog"><button class="btn btn-contour btn-petit" style="margin-top:12px">Fermer</button></form>
 </dialog>
 
@@ -146,52 +207,78 @@
   const prix = n => n <= 0 ? 0 : n === 1 ? 300 : 500 + (n - 2) * 150;
   const libelleAnnee = a => { const m = /^(\d+)A$/i.exec(a); return m ? `${m[1]}${m[1] === '1' ? 'ère' : 'ème'} année` : a.charAt(0).toUpperCase() + a.slice(1).toLowerCase(); };
 
-  let photos = [], periode = null, panier = [], session = null;
+  let photos = [], periode = null, panier = [], session = null, demo = false, estBureau = false;
   const urls = new Map();
   try { panier = JSON.parse(sessionStorage.getItem('photos_panier') || '[]'); } catch { panier = []; }
-  const sauver = () => { try { sessionStorage.setItem('photos_panier', JSON.stringify(panier)); } catch {} };
+  const sauver = () => { if (!demo) try { sessionStorage.setItem('photos_panier', JSON.stringify(panier)); } catch {} };
   const parId = id => photos.find(p => p.id === id);
 
-  const DOSSIER = `<svg viewBox="0 0 64 52" aria-hidden="true"><defs><linearGradient id="gd" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#460186"/><stop offset=".6" stop-color="#D2396D"/><stop offset="1" stop-color="#FF741F"/></linearGradient></defs><path d="M4 10a5 5 0 0 1 5-5h14l6 7h26a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="url(#gd)"/><path d="M4 20h56v21a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".22"/></svg>`;
+  const PILES = `<span class="piles" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 84 42"><defs><linearGradient id="gd" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#460186"/><stop offset=".6" stop-color="#D2396D"/><stop offset="1" stop-color="#FF741F"/></linearGradient></defs><path d="M3 10a5 5 0 0 1 5-5h18l6 6h44a5 5 0 0 1 5 5v21a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="url(#gd)"/><path d="M3 18h78v19a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".22"/></svg></span>`;
+
+  // ── Mode démo (bureau uniquement) : de fausses photos pour voir le rendu ─────
+  function imageDemo(texte, i) {
+    const teintes = [['#ffd9c2', '#f3b6d6'], ['#d9cfee', '#a9c7f0'], ['#ffe9ad', '#ffb38a'], ['#cdeedd', '#9fc9e8']][i % 4];
+    const tetes = Array.from({ length: 3 }, (_, r) => Array.from({ length: 9 - r }, (_, c) => { const x = 110 + c * 66 + r * 33, y = 230 + r * 96; return `<circle cx="${x}" cy="${y}" r="24"/><rect x="${x - 21}" y="${y + 26}" width="42" height="64" rx="18" opacity=".7"/>`; }).join('')).join('');
+    const marque = Array.from({ length: 12 }, (_, k) => `<text x="${(k % 3) * 300 - 20}" y="${Math.floor(k / 3) * 160 + 60}" font-size="46" font-weight="700" fill="#fff" fill-opacity=".55" stroke="#000" stroke-opacity=".25" transform="rotate(-24 400 300)">BDE CREADIEN</text>`).join('');
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${teintes[0]}"/><stop offset="1" stop-color="${teintes[1]}"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><text x="400" y="110" font-family="sans-serif" font-size="54" font-weight="700" text-anchor="middle" fill="#460186" fill-opacity=".75">${texte}</text><g fill="#460186" fill-opacity=".55">${tetes}</g>${marque}</svg>`);
+  }
+  function donneesDemo() {
+    const plan = { '1A': ['1A', '1B', '1C', '1D'], '2A': ['2A', '2B', '2C', '2D', '2E'], '3A': ['3A', '3B', '3C', '3D', '3E'], '4A': ['4A', '4B', '4C', '4D'], '5A': ['5A', '5B', '5C', '5D'], EXTRA: ['EXTRA'] };
+    const l = []; let k = 0;
+    for (const [annee, cl] of Object.entries(plan)) for (const classe of cl) for (let position = 1; position <= (annee === 'EXTRA' ? 4 : 2); position++) {
+      const id = 'demo-' + (++k); l.push({ id, periode: '2026-2027', annee, classe, position, chemin: id });
+      urls.set(id, imageDemo(`Classe ${classe} (démo) · photo ${position}`, k));
+    }
+    return l;
+  }
 
   // ── Navigation par adresse : #annee ou #annee/classe ─────────
   const route = () => { const [a, c] = decodeURIComponent(location.hash.slice(1)).split('/'); return { annee: a || null, classe: c || null }; };
   const aller = (a, c) => { location.hash = a ? '#' + encodeURIComponent(a) + (c ? '/' + encodeURIComponent(c) : '') : ''; };
 
+  function ecranVide() {
+    return `<div class="vide"><div class="cadres" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h3>Les photos arrivent bientôt</h3><p>Le BDE prépare les photos de classe. Reviens très vite !</p>
+      ${estBureau ? '<div class="actions"><a class="btn" href="/photos-bureau">Importer les photos</a><a class="btn btn-contour" href="/photos?demo=1">Voir la démo</a></div>' : ''}</div>`;
+  }
+
   function afficher() {
     const { annee, classe } = route();
     const doPeriode = photos.filter(p => p.periode === periode);
-    $('periodes').hidden = new Set(photos.map(p => p.periode)).size < 2;
-    $('periodes').innerHTML = [...new Set(photos.map(p => p.periode))].sort().reverse()
-      .map(p => `<button type="button" data-periode="${esc(p)}" aria-pressed="${p === periode}">${esc(p)}</button>`).join('');
+    const periodes = [...new Set(photos.map(p => p.periode))].sort().reverse();
+    $('periodes').hidden = periodes.length < 2;
+    $('periodes').innerHTML = periodes.map(p => `<button type="button" data-periode="${esc(p)}" aria-pressed="${p === periode}">${esc(p)}</button>`).join('');
+    $('etapes').hidden = !!annee;
 
     const fil = [`<button type="button" data-aller="">Photos</button>`];
     if (annee) fil.push(`<span>/</span><button type="button" data-aller="${esc(annee)}">${esc(libelleAnnee(annee))}</button>`);
     if (annee && classe) fil.push(`<span>/</span><b>${esc(classe)}</b>`);
     $('fil').innerHTML = fil.join('');
 
-    if (!doPeriode.length) { $('vue').innerHTML = '<p class="vide">Les photos arrivent bientôt.</p>'; return; }
+    if (!doPeriode.length) { $('vue').innerHTML = ecranVide(); return; }
     const pastille = ids => { const n = ids.filter(id => panier.includes(id)).length; return n ? `<i class="pastille" title="${n} dans ta sélection">${n}</i>` : ''; };
 
     if (!annee) {
       const groupes = [...new Set(doPeriode.map(p => p.annee))].sort(natural);
-      $('vue').innerHTML = `<h2>Choisis une année</h2><div class="dossiers">${groupes.map(a => {
+      $('vue').innerHTML = `<h2>Choisis ton année</h2><div class="dossiers">${groupes.map(a => {
         const ps = doPeriode.filter(p => p.annee === a), classes = new Set(ps.map(p => p.classe)).size;
-        return `<button type="button" class="dossier" data-aller="${esc(a)}">${pastille(ps.map(p => p.id))}${DOSSIER}<strong>${esc(libelleAnnee(a))}</strong><span>${classes} classe${classes > 1 ? 's' : ''}</span></button>`;
+        return `<button type="button" class="dossier" data-aller="${esc(a)}">${pastille(ps.map(p => p.id))}${PILES}<strong>${esc(libelleAnnee(a))}</strong><span class="sous">${classes} classe${classes > 1 ? 's' : ''}</span></button>`;
       }).join('')}</div>`;
     } else if (!classe) {
       const classes = [...new Set(doPeriode.filter(p => p.annee === annee).map(p => p.classe))].sort(natural);
-      $('vue').innerHTML = `<h2>${esc(libelleAnnee(annee))} : choisis une classe</h2><div class="dossiers">${classes.map(c => {
+      const premieres = classes.map(c => doPeriode.filter(p => p.annee === annee && p.classe === c).sort((a, b) => a.position - b.position)[0]);
+      $('vue').innerHTML = `<h2>${esc(libelleAnnee(annee))}</h2><div class="classes">${classes.map((c, i) => {
         const ps = doPeriode.filter(p => p.annee === annee && p.classe === c);
-        return `<button type="button" class="dossier" data-aller="${esc(annee)}" data-classe="${esc(c)}">${pastille(ps.map(p => p.id))}${DOSSIER}<strong>${esc(c)}</strong><span>${ps.length} photo${ps.length > 1 ? 's' : ''}</span></button>`;
+        return `<button type="button" class="classe" data-aller="${esc(annee)}" data-classe="${esc(c)}">${pastille(ps.map(p => p.id))}<img alt="" data-img="${premieres[i].id}" hidden><span class="legende"><strong>${esc(c)}</strong><span class="sous">${ps.length} photo${ps.length > 1 ? 's' : ''}</span></span></button>`;
       }).join('')}</div>`;
+      chargerImages(premieres);
     } else {
       const ps = doPeriode.filter(p => p.annee === annee && p.classe === classe).sort((a, b) => a.position - b.position);
       $('vue').innerHTML = `<h2>Classe ${esc(classe)}</h2><div class="photos">${ps.map(p => `
         <figure class="photo ${panier.includes(p.id) ? 'choisie' : ''}" data-id="${p.id}">
-          <button type="button" class="zoom" data-zoom="${p.id}" aria-label="Agrandir la photo ${p.position} de la classe ${esc(classe)}"><img alt="" data-img="${p.id}"></button>
-          <footer><span>Photo ${p.position}</span>
-            <button type="button" class="btn btn-petit ${panier.includes(p.id) ? 'btn-contour' : ''}" data-choisir="${p.id}">${panier.includes(p.id) ? 'Retirer' : 'Ajouter'}</button></footer>
+          <button type="button" class="zoom" data-zoom="${p.id}" aria-label="Agrandir la photo ${p.position} de la classe ${esc(classe)}"><img alt="" data-img="${p.id}" hidden></button>
+          <figcaption><span>Photo ${p.position}</span>
+            <button type="button" class="btn btn-petit ${panier.includes(p.id) ? 'btn-contour' : ''}" data-choisir="${p.id}">${panier.includes(p.id) ? 'Retirer' : 'Ajouter'}</button></figcaption>
         </figure>`).join('')}</div>
         <p class="note">Les aperçus sont filigranés. Tu reçois ta photo en tirage papier.</p>`;
       chargerImages(ps);
@@ -199,12 +286,12 @@
   }
 
   async function chargerImages(ps) {
-    const manquants = ps.filter(p => !urls.has(p.id));
+    const manquants = ps.filter(p => p && !urls.has(p.id));
     if (manquants.length) {
       const { data } = await sb.storage.from('photos-classes').createSignedUrls(manquants.map(p => p.chemin), 3600);
       (data || []).forEach(d => { const p = manquants.find(x => x.chemin === d.path); if (p && d.signedUrl) urls.set(p.id, d.signedUrl); });
     }
-    ps.forEach(p => { const img = document.querySelector(`[data-img="${p.id}"]`); if (img && urls.get(p.id)) img.src = urls.get(p.id); });
+    ps.forEach(p => { const img = p && document.querySelector(`[data-img="${p.id}"]`); if (img && urls.get(p.id)) { img.src = urls.get(p.id); img.hidden = false; } });
   }
 
   // ── Sélection ────────────────────────────────────────────────
@@ -223,15 +310,16 @@
     panier = panier.filter(parId);
     $('liste-panier').innerHTML = panier.length ? panier.map(id => { const p = parId(id);
       return `<div class="ligne"><span><b>Classe ${esc(p.classe)}</b>, photo ${p.position} <small style="color:var(--doux)">(${esc(libelleAnnee(p.annee))})</small></span><button class="btn btn-contour btn-petit" data-retirer="${id}" type="button">Retirer</button></div>`; }).join('')
-      : '<p class="vide">Ta sélection est vide.</p>';
+      : '<p class="note">Ta sélection est vide.</p>';
     $('total-nb').textContent = `${panier.length} photo${panier.length > 1 ? 's' : ''}`;
     $('total-prix').textContent = euros(prix(panier.length));
-    $('btn-payer').disabled = !panier.length;
-    $('btn-payer').textContent = `Payer ${euros(prix(panier.length))}`;
+    $('btn-payer').disabled = !panier.length || demo;
+    $('btn-payer').textContent = demo ? 'Démo : paiement désactivé' : `Payer ${euros(prix(panier.length))}`;
     $('erreur-payer').textContent = '';
     if (!$('dlg-panier').open) $('dlg-panier').showModal();
   }
   async function payer() {
+    if (demo) return;
     const bouton = $('btn-payer');
     bouton.disabled = true; bouton.textContent = 'Redirection vers le paiement…';
     $('erreur-payer').textContent = '';
@@ -256,12 +344,12 @@
   async function mesCommandes() {
     $('dlg-commandes').showModal();
     const { data, error } = await sb.from('photos_commandes').select('id, statut, total_centimes, created_at, photos_commande_items(photos_classes(classe, position))').order('created_at', { ascending: false });
-    $('liste-commandes').innerHTML = error ? '<p class="vide">Impossible de charger tes commandes.</p>'
+    $('liste-commandes').innerHTML = error ? '<p class="note">Impossible de charger tes commandes.</p>'
       : data.length ? data.map(c => `<div class="ligne" style="align-items:flex-start"><div>
           <b>${new Date(c.created_at).toLocaleDateString('fr-FR')}</b> · ${euros(c.total_centimes)}<br>
           <small style="color:var(--doux)">${c.photos_commande_items.map(i => i.photos_classes ? `${esc(i.photos_classes.classe)} (photo ${i.photos_classes.position})` : '').filter(Boolean).join(', ')}</small></div>
           <span class="statut ${c.statut}">${STATUTS[c.statut] || c.statut}</span></div>`).join('')
-        : '<p class="vide">Tu n\'as pas encore commandé.</p>';
+        : '<p class="note">Tu n\'as pas encore commandé.</p>';
   }
   async function suivreRetour() {
     const p = new URLSearchParams(location.search);
@@ -300,12 +388,19 @@
     session = s;
     if (!session) { $('porte').hidden = false; return; }
     $('contenu').hidden = false;
-    const { data, error } = await sb.from('photos_classes').select('id, periode, annee, classe, position, chemin').order('periode');
-    if (error) { $('vue').innerHTML = '<p class="vide">Les photos ne se chargent pas. Recharge la page.</p>'; return; }
-    photos = data;
+    const { data: bureau } = await sb.rpc('est_bureau');
+    estBureau = bureau === true;
+    if (new URLSearchParams(location.search).get('demo') === '1' && estBureau) {
+      demo = true; photos = donneesDemo(); panier = [];
+      $('messages').innerHTML = '<p class="bandeau demo">Mode démo : fausses photos pour voir le rendu, paiement désactivé. <a href="/photos">Quitter la démo</a></p>';
+    } else {
+      const { data, error } = await sb.from('photos_classes').select('id, periode, annee, classe, position, chemin').order('periode');
+      if (error) { $('vue').innerHTML = '<p class="note" style="text-align:center">Les photos ne se chargent pas. Recharge la page.</p>'; return; }
+      photos = data;
+    }
     periode = [...new Set(photos.map(p => p.periode))].sort().reverse()[0] || null;
     panier = panier.filter(parId);
-    majPanier(); afficher(); suivreRetour();
+    majPanier(); afficher(); if (!demo) suivreRetour();
   })();
 })();
 </script>
