@@ -33,7 +33,11 @@ export async function onRequest({ request, env }) {
     body: JSON.stringify({ p_items: items }),
   });
   const commande = await rpc.json().catch(() => null);
-  if (!rpc.ok || !commande?.id) return json({ error: commande?.message || 'Commande impossible' }, rpc.status === 400 ? 400 : 502);
+  if (!rpc.ok || !commande?.id) {
+    console.error('[photos] commande refusée', rpc.status, commande?.code, commande?.message);
+    // Seuls les messages écrits pour l'étudiant (erreurs levées par la fonction, code P0001) sont affichés
+    return json({ error: commande?.code === 'P0001' && commande?.message ? commande.message : 'Commande impossible pour le moment, réessaie dans un instant' }, commande?.code === 'P0001' ? 400 : 502);
+  }
 
   const annuler = () => fetch(`${SB}/rest/v1/photos_commandes?id=eq.${commande.id}`, {
     method: 'PATCH', headers: service, body: JSON.stringify({ statut: 'annulee' }),
