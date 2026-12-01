@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Photos de classe - BDE CREAD Lyon</title>
+  <meta name="description" content="Choisis tes photos de classe, paie en ligne et récupère-les en tirage papier.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#460186">
+  <link rel="icon" href="/favicon-v2.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --violet:#460186; --rose:#D2396D; --orange:#FF741F; --noir:#1A1A2E; --gris:#F5F4FF; --trait:#e4def2; --doux:#6b6280; --vert:#16a34a; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    [hidden] { display:none !important; }
+    body { font-family:'Barlow', sans-serif; background:var(--gris); color:var(--noir); font-size:16px; line-height:1.5; min-height:100dvh; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+    a { color:var(--violet); }
+    :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+
+    .hero { background:linear-gradient(135deg, var(--violet) 0%, #9B1889 40%, var(--rose) 68%, var(--orange) 100%); color:#fff; text-align:center; padding:34px 16px 70px; }
+    .hero small { display:block; font:600 12px 'Barlow Condensed', sans-serif; letter-spacing:4px; text-transform:uppercase; opacity:.8; }
+    .hero h1 { font:400 clamp(44px, 12vw, 72px)/1 'Bebas Neue', sans-serif; letter-spacing:2px; margin:6px 0 12px; }
+    .prix { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:30px; padding:6px 18px; font-size:14px; font-weight:600; }
+    main { max-width:760px; margin:-40px auto 0; padding:0 16px; position:relative; }
+    .carte { background:#fff; border-radius:20px; box-shadow:0 10px 40px rgba(70,1,134,.12); padding:20px; }
+    .carte + .carte { margin-top:16px; }
+
+    .barre { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+    .fil { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font:600 15px 'Barlow Condensed', sans-serif; letter-spacing:.5px; }
+    .fil button { background:none; border:0; color:var(--violet); font:inherit; cursor:pointer; text-decoration:underline; padding:4px 0; }
+    .fil span { color:var(--doux); }
+    h2 { font:400 30px/1.1 'Bebas Neue', sans-serif; letter-spacing:1px; margin-bottom:12px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 22px; border:0; border-radius:26px; background:linear-gradient(100deg, var(--violet), var(--rose) 60%, var(--orange)); color:#fff; font:700 16px 'Barlow', sans-serif; cursor:pointer; text-decoration:none; }
+    .btn:disabled { opacity:.5; cursor:default; }
+    .btn-contour { background:#fff; color:var(--violet); box-shadow:inset 0 0 0 2px var(--violet); }
+    .btn-petit { min-height:36px; padding:6px 14px; font-size:14px; }
+
+    .periodes { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+    .periodes button { border:2px solid var(--trait); background:#fff; color:var(--noir); border-radius:20px; padding:4px 14px; font:700 14px 'Barlow', sans-serif; cursor:pointer; }
+    .periodes button[aria-pressed=true] { border-color:var(--violet); background:#efe7fb; color:var(--violet); }
+
+    .dossiers { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+    .dossier { position:relative; border:2px solid var(--trait); background:#fff; border-radius:16px; padding:14px 12px 12px; text-align:center; cursor:pointer; font-family:inherit; color:var(--noir); transition:transform .12s, border-color .12s; }
+    .dossier:hover { transform:translateY(-2px); border-color:var(--violet); }
+    .dossier svg { width:64px; height:52px; display:block; margin:0 auto 6px; }
+    .dossier strong { display:block; font:400 24px/1.1 'Bebas Neue', sans-serif; letter-spacing:1px; }
+    .dossier span { font-size:13px; color:var(--doux); }
+    .dossier .pastille { position:absolute; top:8px; right:8px; min-width:24px; height:24px; padding:0 7px; border-radius:12px; background:var(--rose); color:#fff; font:700 13px/24px 'Barlow', sans-serif; }
+
+    .photos { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
+    .photo { border:3px solid var(--trait); border-radius:16px; overflow:hidden; background:#fff; }
+    .photo.choisie { border-color:var(--rose); }
+    .photo button.zoom { display:block; width:100%; border:0; padding:0; background:#e9e4f5; cursor:zoom-in; aspect-ratio:4/3; }
+    .photo img { width:100%; height:100%; object-fit:cover; display:block; }
+    .photo footer { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; }
+    .photo footer span { font-weight:700; }
+
+    .vide { text-align:center; color:var(--doux); padding:26px 8px; }
+    .bandeau { border-radius:14px; padding:12px 16px; margin-bottom:14px; font-weight:600; }
+    .bandeau.ok { background:#dcfce7; color:#14532d; } .bandeau.info { background:#efe7fb; color:var(--violet); } .bandeau.erreur { background:#fee2e2; color:#7f1d1d; }
+
+    .panier { position:fixed; left:0; right:0; bottom:0; z-index:20; background:#fff; border-top:1px solid var(--trait); box-shadow:0 -8px 30px rgba(70,1,134,.14); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+    .panier div { max-width:760px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .panier strong { font:400 26px/1 'Bebas Neue', sans-serif; letter-spacing:1px; color:var(--violet); display:block; }
+    .panier small { color:var(--doux); }
+
+    dialog { margin:auto; border:0; border-radius:22px; padding:22px; width:min(480px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; color:var(--noir); }
+    dialog::backdrop { background:rgba(26,26,46,.7); }
+    dialog.large { width:min(900px, calc(100vw - 24px)); padding:12px; background:#111; }
+    dialog.large img { width:100%; max-height:calc(100dvh - 90px); object-fit:contain; display:block; }
+    .ligne { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--trait); }
+    .ligne:last-of-type { border-bottom:0; }
+    .total { display:flex; justify-content:space-between; align-items:baseline; margin:14px 0; font-weight:700; }
+    .total strong { font:400 36px/1 'Bebas Neue', sans-serif; color:var(--violet); }
+    .note { font-size:13px; color:var(--doux); margin-top:10px; }
+    .statut { display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:700; background:#efe7fb; color:var(--violet); }
+    .statut.payee { background:#dcfce7; color:#14532d; } .statut.annulee { background:#f1f1f4; color:#666; }
+  </style>
+</head>
+<body>
+<header class="hero">
+  <small>BDE CREAD Lyon</small>
+  <h1>Photos de classe</h1>
+  <p class="prix"><span>1 photo : 3 €</span><span>2 photos : 5 €</span><span>puis 1,50 € la photo</span></p>
+</header>
+
+<main>
+  <section class="carte" id="porte" hidden>
+    <h2>Connecte-toi pour voir les photos</h2>
+    <p style="margin-bottom:16px">Les photos sont visibles uniquement par les étudiants connectés.</p>
+    <a class="btn" id="lien-connexion" href="/connexion.html?next=%2Fphotos">Se connecter</a>
+  </section>
+
+  <section class="carte" id="contenu" hidden>
+    <div id="messages"></div>
+    <div class="barre">
+      <nav class="fil" id="fil" aria-label="Dossier"></nav>
+      <button class="btn btn-contour btn-petit" id="btn-commandes" type="button">Mes commandes</button>
+    </div>
+    <div class="periodes" id="periodes" role="group" aria-label="Année scolaire"></div>
+    <div id="vue"><p class="vide">Chargement…</p></div>
+  </section>
+</main>
+
+<div class="panier" id="panier" hidden>
+  <div>
+    <p><strong id="panier-total">0 €</strong><small id="panier-nb">0 photo</small></p>
+    <button class="btn" id="btn-panier" type="button">Ma sélection</button>
+  </div>
+</div>
+
+<dialog id="dlg-panier">
+  <h2>Ma sélection</h2>
+  <div id="liste-panier"></div>
+  <p class="total"><span id="total-nb"></span><strong id="total-prix"></strong></p>
+  <button class="btn" id="btn-payer" type="button" style="width:100%">Payer</button>
+  <p class="note" id="erreur-payer" role="alert" style="color:#b91c1c"></p>
+  <p class="note">Tes photos sont livrées en tirage papier. Le paiement se fait en ligne, en toute sécurité, sur HelloAsso.</p>
+  <form method="dialog"><button class="btn btn-contour btn-petit" style="margin-top:12px">Fermer</button></form>
+</dialog>
+
+<dialog id="dlg-commandes">
+  <h2>Mes commandes</h2>
+  <div id="liste-commandes"><p class="vide">Chargement…</p></div>
+  <form method="dialog"><button class="btn btn-contour btn-petit" style="margin-top:12px">Fermer</button></form>
+</dialog>
+
+<dialog id="dlg-zoom" class="large">
+  <img id="zoom-img" alt="Aperçu de la photo de classe">
+  <form method="dialog" style="text-align:center;margin-top:10px"><button class="btn btn-contour btn-petit" style="background:#fff">Fermer</button></form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/js/supabase-config.js?v=2"></script>
+<script src="/js/auth.js?v=12"></script>
+<script>
+(() => {
+  const sb = window.Auth.sb;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const natural = (a, b) => String(a).localeCompare(String(b), 'fr', { numeric: true });
+  const euros = c => (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
+  // 1 photo = 3 €, 2 photos = 5 €, puis 1,50 € par photo (affichage ; le prix payé est calculé par le serveur)
+  const prix = n => n <= 0 ? 0 : n === 1 ? 300 : 500 + (n - 2) * 150;
+  const libelleAnnee = a => { const m = /^(\d+)A$/i.exec(a); return m ? `${m[1]}${m[1] === '1' ? 'ère' : 'ème'} année` : a.charAt(0).toUpperCase() + a.slice(1).toLowerCase(); };
+
+  let photos = [], periode = null, panier = [], session = null;
+  const urls = new Map();
+  try { panier = JSON.parse(sessionStorage.getItem('photos_panier') || '[]'); } catch { panier = []; }
+  const sauver = () => { try { sessionStorage.setItem('photos_panier', JSON.stringify(panier)); } catch {} };
+  const parId = id => photos.find(p => p.id === id);
+
+  const DOSSIER = `<svg viewBox="0 0 64 52" aria-hidden="true"><defs><linearGradient id="gd" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#460186"/><stop offset=".6" stop-color="#D2396D"/><stop offset="1" stop-color="#FF741F"/></linearGradient></defs><path d="M4 10a5 5 0 0 1 5-5h14l6 7h26a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="url(#gd)"/><path d="M4 20h56v21a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".22"/></svg>`;
+
+  // ── Navigation par adresse : #annee ou #annee/classe ─────────
+  const route = () => { const [a, c] = decodeURIComponent(location.hash.slice(1)).split('/'); return { annee: a || null, classe: c || null }; };
+  const aller = (a, c) => { location.hash = a ? '#' + encodeURIComponent(a) + (c ? '/' + encodeURIComponent(c) : '') : ''; };
+
+  function afficher() {
+    const { annee, classe } = route();
+    const doPeriode = photos.filter(p => p.periode === periode);
+    $('periodes').hidden = new Set(photos.map(p => p.periode)).size < 2;
+    $('periodes').innerHTML = [...new Set(photos.map(p => p.periode))].sort().reverse()
+      .map(p => `<button type="button" data-periode="${esc(p)}" aria-pressed="${p === periode}">${esc(p)}</button>`).join('');
+
+    const fil = [`<button type="button" data-aller="">Photos</button>`];
+    if (annee) fil.push(`<span>/</span><button type="button" data-aller="${esc(annee)}">${esc(libelleAnnee(annee))}</button>`);
+    if (annee && classe) fil.push(`<span>/</span><b>${esc(classe)}</b>`);
+    $('fil').innerHTML = fil.join('');
+
+    if (!doPeriode.length) { $('vue').innerHTML = '<p class="vide">Les photos arrivent bientôt.</p>'; return; }
+    const pastille = ids => { const n = ids.filter(id => panier.includes(id)).length; return n ? `<i class="pastille" title="${n} dans ta sélection">${n}</i>` : ''; };
+
+    if (!annee) {
+      const groupes = [...new Set(doPeriode.map(p => p.annee))].sort(natural);
+      $('vue').innerHTML = `<h2>Choisis une année</h2><div class="dossiers">${groupes.map(a => {
+        const ps = doPeriode.filter(p => p.annee === a), classes = new Set(ps.map(p => p.classe)).size;
+        return `<button type="button" class="dossier" data-aller="${esc(a)}">${pastille(ps.map(p => p.id))}${DOSSIER}<strong>${esc(libelleAnnee(a))}</strong><span>${classes} classe${classes > 1 ? 's' : ''}</span></button>`;
+      }).join('')}</div>`;
+    } else if (!classe) {
+      const classes = [...new Set(doPeriode.filter(p => p.annee === annee).map(p => p.classe))].sort(natural);
+      $('vue').innerHTML = `<h2>${esc(libelleAnnee(annee))} : choisis une classe</h2><div class="dossiers">${classes.map(c => {
+        const ps = doPeriode.filter(p => p.annee === annee && p.classe === c);
+        return `<button type="button" class="dossier" data-aller="${esc(annee)}" data-classe="${esc(c)}">${pastille(ps.map(p => p.id))}${DOSSIER}<strong>${esc(c)}</strong><span>${ps.length} photo${ps.length > 1 ? 's' : ''}</span></button>`;
+      }).join('')}</div>`;
+    } else {
+      const ps = doPeriode.filter(p => p.annee === annee && p.classe === classe).sort((a, b) => a.position - b.position);
+      $('vue').innerHTML = `<h2>Classe ${esc(classe)}</h2><div class="photos">${ps.map(p => `
+        <figure class="photo ${panier.includes(p.id) ? 'choisie' : ''}" data-id="${p.id}">
+          <button type="button" class="zoom" data-zoom="${p.id}" aria-label="Agrandir la photo ${p.position} de la classe ${esc(classe)}"><img alt="" data-img="${p.id}"></button>
+          <footer><span>Photo ${p.position}</span>
+            <button type="button" class="btn btn-petit ${panier.includes(p.id) ? 'btn-contour' : ''}" data-choisir="${p.id}">${panier.includes(p.id) ? 'Retirer' : 'Ajouter'}</button></footer>
+        </figure>`).join('')}</div>
+        <p class="note">Les aperçus sont filigranés. Tu reçois ta photo en tirage papier.</p>`;
+      chargerImages(ps);
+    }
+  }
+
+  async function chargerImages(ps) {
+    const manquants = ps.filter(p => !urls.has(p.id));
+    if (manquants.length) {
+      const { data } = await sb.storage.from('photos-classes').createSignedUrls(manquants.map(p => p.chemin), 3600);
+      (data || []).forEach(d => { const p = manquants.find(x => x.chemin === d.path); if (p && d.signedUrl) urls.set(p.id, d.signedUrl); });
+    }
+    ps.forEach(p => { const img = document.querySelector(`[data-img="${p.id}"]`); if (img && urls.get(p.id)) img.src = urls.get(p.id); });
+  }
+
+  // ── Sélection ────────────────────────────────────────────────
+  function majPanier() {
+    sauver();
+    const n = panier.length;
+    $('panier').hidden = !n;
+    $('panier-total').textContent = euros(prix(n));
+    $('panier-nb').textContent = `${n} photo${n > 1 ? 's' : ''}`;
+  }
+  function basculer(id) {
+    panier = panier.includes(id) ? panier.filter(x => x !== id) : [...panier, id];
+    majPanier(); afficher();
+  }
+  function ouvrirPanier() {
+    panier = panier.filter(parId);
+    $('liste-panier').innerHTML = panier.length ? panier.map(id => { const p = parId(id);
+      return `<div class="ligne"><span><b>Classe ${esc(p.classe)}</b>, photo ${p.position} <small style="color:var(--doux)">(${esc(libelleAnnee(p.annee))})</small></span><button class="btn btn-contour btn-petit" data-retirer="${id}" type="button">Retirer</button></div>`; }).join('')
+      : '<p class="vide">Ta sélection est vide.</p>';
+    $('total-nb').textContent = `${panier.length} photo${panier.length > 1 ? 's' : ''}`;
+    $('total-prix').textContent = euros(prix(panier.length));
+    $('btn-payer').disabled = !panier.length;
+    $('btn-payer').textContent = `Payer ${euros(prix(panier.length))}`;
+    $('erreur-payer').textContent = '';
+    if (!$('dlg-panier').open) $('dlg-panier').showModal();
+  }
+  async function payer() {
+    const bouton = $('btn-payer');
+    bouton.disabled = true; bouton.textContent = 'Redirection vers le paiement…';
+    $('erreur-payer').textContent = '';
+    try {
+      const { data: { session: s } } = await sb.auth.getSession();
+      const r = await fetch('/api/photos-commande', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s?.access_token || ''}` },
+        body: JSON.stringify({ ids: panier }),
+      });
+      const rep = await r.json().catch(() => ({}));
+      if (!r.ok || !rep.redirectUrl) throw new Error(rep.error || 'Commande impossible, réessaie');
+      location.href = rep.redirectUrl;
+    } catch (e) {
+      $('erreur-payer').textContent = e.message;
+      bouton.disabled = false; bouton.textContent = `Payer ${euros(prix(panier.length))}`;
+    }
+  }
+
+  // ── Mes commandes et retour de paiement ──────────────────────
+  const STATUTS = { en_attente: 'En attente de paiement', payee: 'Payée, en préparation', remise: 'Remise', annulee: 'Annulée' };
+  async function mesCommandes() {
+    $('dlg-commandes').showModal();
+    const { data, error } = await sb.from('photos_commandes').select('id, statut, total_centimes, created_at, photos_commande_items(photos_classes(classe, position))').order('created_at', { ascending: false });
+    $('liste-commandes').innerHTML = error ? '<p class="vide">Impossible de charger tes commandes.</p>'
+      : data.length ? data.map(c => `<div class="ligne" style="align-items:flex-start"><div>
+          <b>${new Date(c.created_at).toLocaleDateString('fr-FR')}</b> · ${euros(c.total_centimes)}<br>
+          <small style="color:var(--doux)">${c.photos_commande_items.map(i => i.photos_classes ? `${esc(i.photos_classes.classe)} (photo ${i.photos_classes.position})` : '').filter(Boolean).join(', ')}</small></div>
+          <span class="statut ${c.statut}">${STATUTS[c.statut] || c.statut}</span></div>`).join('')
+        : '<p class="vide">Tu n\'as pas encore commandé.</p>';
+  }
+  async function suivreRetour() {
+    const p = new URLSearchParams(location.search);
+    const banner = (t, c) => { $('messages').innerHTML = `<p class="bandeau ${c}" role="status">${t}</p>`; };
+    if (p.get('annule') === '1') return banner('Paiement annulé. Ta sélection est conservée.', 'info');
+    if (p.get('erreur') === '1') return banner('Une erreur s\'est produite pendant le paiement. Réessaie ou contacte le BDE.', 'erreur');
+    const id = p.get('commande');
+    if (p.get('confirme') !== '1' || !/^[0-9a-f-]{36}$/i.test(id || '')) return;
+    panier = []; majPanier();
+    banner('Merci ! Nous vérifions ton paiement…', 'info');
+    for (let i = 0; i < 12; i++) {
+      const { data } = await sb.from('photos_commandes').select('statut').eq('id', id).maybeSingle();
+      if (data?.statut === 'payee' || data?.statut === 'remise') return banner('Paiement confirmé ! Tu reçois un e-mail de confirmation, et on te prévient quand tes photos sont prêtes.', 'ok');
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    banner('Ton paiement est en cours de validation. Tu recevras un e-mail de confirmation, retrouve aussi ta commande dans « Mes commandes ».', 'info');
+  }
+
+  // ── Événements ───────────────────────────────────────────────
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.periode) { periode = t.dataset.periode; aller(''); afficher(); }
+    else if (t.dataset.aller !== undefined) aller(t.dataset.aller, t.dataset.classe);
+    else if (t.dataset.choisir) basculer(t.dataset.choisir);
+    else if (t.dataset.retirer) { basculer(t.dataset.retirer); ouvrirPanier(); }
+    else if (t.dataset.zoom) { const u = urls.get(t.dataset.zoom); if (u) { $('zoom-img').src = u; $('dlg-zoom').showModal(); } }
+  });
+  window.addEventListener('hashchange', afficher);
+  $('btn-panier').addEventListener('click', ouvrirPanier);
+  $('btn-payer').addEventListener('click', payer);
+  $('btn-commandes').addEventListener('click', mesCommandes);
+
+  (async () => {
+    const { data: { session: s } } = await sb.auth.getSession();
+    session = s;
+    if (!session) { $('porte').hidden = false; return; }
+    $('contenu').hidden = false;
+    const { data, error } = await sb.from('photos_classes').select('id, periode, annee, classe, position, chemin').order('periode');
+    if (error) { $('vue').innerHTML = '<p class="vide">Les photos ne se chargent pas. Recharge la page.</p>'; return; }
+    photos = data;
+    periode = [...new Set(photos.map(p => p.periode))].sort().reverse()[0] || null;
+    panier = panier.filter(parId);
+    majPanier(); afficher(); suivreRetour();
+  })();
+})();
+</script>
+</body>
+</html>

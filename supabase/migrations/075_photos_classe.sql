@@ -17,12 +17,13 @@ create policy photos_classes_suppression on storage.objects for delete to authen
 
 create table public.photos_classes (
   id         uuid primary key default gen_random_uuid(),
-  annee      text not null check (length(btrim(annee)) between 1 and 20),
-  classe     text not null check (length(btrim(classe)) between 1 and 30),
+  periode    text not null check (length(btrim(periode)) between 1 and 20),  -- année scolaire, ex. 2026-2027
+  annee      text not null check (length(btrim(annee)) between 1 and 30),    -- dossier d'année, ex. 1A, 2A, EXTRA
+  classe     text not null check (length(btrim(classe)) between 1 and 30),   -- ex. 1B
   position   smallint not null default 1 check (position between 1 and 9),
   chemin     text not null unique,
   created_at timestamptz not null default now(),
-  unique (annee, classe, position)
+  unique (periode, annee, classe, position)
 );
 
 create table public.photos_commandes (
@@ -65,10 +66,10 @@ create policy photos_commandes_select on public.photos_commandes for select to a
 create policy photos_items_select on public.photos_commande_items for select to authenticated
   using (public.est_bureau() or exists (select 1 from public.photos_commandes c where c.id = commande_id and c.user_id = auth.uid()));
 
--- 1 photo = 3 €, 2 photos = 5 € ; au-delà, 5 € par paire et 3 € pour la photo restante
+-- 1 photo = 3 €, 2 photos = 5 €, puis 1,50 € par photo supplémentaire à partir de la 3e
 create or replace function public.photos_prix(n integer)
 returns integer language sql immutable as $$
-  select (n / 2) * 500 + (n % 2) * 300;
+  select case when n <= 0 then 0 when n = 1 then 300 else 500 + (n - 2) * 150 end;
 $$;
 
 -- Crée une commande pour l'étudiant connecté ; le prix est calculé ici, jamais par le navigateur

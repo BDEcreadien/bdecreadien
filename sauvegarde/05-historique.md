@@ -17,6 +17,14 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Le paiement direct de la photo de classe a été essayé puis annulé à la demande (formulaire du site rétabli, colonne `paiement_direct` supprimée)
 - Constat : l'écriture automatique dans `transactions` par le webhook échoue toujours (colonnes `type` et `date_operation` inexistantes). Rien n'est ajouté à la trésorerie, et ce n'est pas souhaité
 
+## 2026-12-01 — Photos de classe (aperçus et commande en ligne)
+
+- Pages `photos.html` (étudiants connectés : dossiers année > classe > photos filigranées, sélection, paiement) et `photos-bureau.html` (bureau : import du dossier "PHOTO 26_27", photos, commandes, À imprimer)
+- SQL 075 (appliquée) : bucket privé `photos-classes`, tables `photos_classes`, `photos_commandes`, `photos_commande_items`, fonctions `photos_prix` (1 = 3 €, 2 = 5 €, puis 1,50 € la photo), `photos_commander`, `photos_statut`
+- `functions/api/photos-commande.js` : prix calculé en base, paiement HelloAsso Checkout ; `helloasso-webhook` (déployée, `--no-verify-jwt`) relie le paiement à la commande par `checkoutIntentId` (les métadonnées ne reviennent pas) et envoie le mail de confirmation
+- Les aperçus sont filigranés dans le navigateur au moment de l'import ; les originaux restent chez le bureau (livraison papier, pas de numérique)
+- Dossier "année" (1A, 2A...) affiché "1ère année", "2ème année"... (voir `libelleAnnee` dans `photos.html`)
+
 ## 2026-12-01 — Calendrier de l'Avent retiré
 
 - Pas de version en ligne : `calendrier.html`, `calendrier-bureau.html`, `js/avent.js`, `css/avent.css`, `functions/api/avent-mail.js` supprimés (récupérables via git, commit `ee3ac8c`)
