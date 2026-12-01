@@ -1,5 +1,5 @@
 // Commande de photos de classe : crée la commande (prix calculé en base) puis le paiement HelloAsso.
-// Body : { ids: [uuid, ...] } ; Authorization : jeton Supabase de l'étudiant connecté.
+// Body : { items: [{ id: uuid, qte: 1 à 10 }, ...] } ; Authorization : jeton Supabase de l'étudiant connecté.
 
 const SITE = 'https://bdecreadien.fr';
 
@@ -20,8 +20,9 @@ export async function onRequest({ request, env }) {
   if (!userRes.ok) return json({ error: 'Session expirée, reconnecte-toi' }, 401);
 
   const body = await request.json().catch(() => ({}));
-  const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
-  if (!ids.length || ids.length > 20 || !ids.every(i => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(i))) {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const items = Array.isArray(body.items) ? body.items.map(i => ({ id: String(i?.id), qte: Number(i?.qte) })) : [];
+  if (!items.length || items.length > 30 || !items.every(i => UUID.test(i.id) && Number.isInteger(i.qte) && i.qte >= 1 && i.qte <= 10)) {
     return json({ error: 'Sélection invalide' }, 400);
   }
 
@@ -29,7 +30,7 @@ export async function onRequest({ request, env }) {
   const rpc = await fetch(`${SB}/rest/v1/rpc/photos_commander`, {
     method: 'POST',
     headers: { apikey: KEY, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_ids: ids }),
+    body: JSON.stringify({ p_items: items }),
   });
   const commande = await rpc.json().catch(() => null);
   if (!rpc.ok || !commande?.id) return json({ error: commande?.message || 'Commande impossible' }, rpc.status === 400 ? 400 : 502);

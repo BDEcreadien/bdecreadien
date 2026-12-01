@@ -130,7 +130,7 @@
   async function charger() {
     const [p, c] = await Promise.all([
       sb.from('photos_classes').select('id, periode, annee, classe, position, chemin').order('periode').order('annee').order('classe').order('position'),
-      sb.from('photos_commandes').select('id, prenom, nom, email, statut, total_centimes, created_at, photos_commande_items(photo_id, photos_classes(periode, annee, classe, position))').order('created_at', { ascending: false }),
+      sb.from('photos_commandes').select('id, prenom, nom, email, statut, total_centimes, created_at, photos_commande_items(photo_id, quantite, photos_classes(periode, annee, classe, position))').order('created_at', { ascending: false }),
     ]);
     if (p.error) throw p.error; if (c.error) throw c.error;
     photos = p.data; commandes = c.data;
@@ -256,11 +256,11 @@
     $('onglets').innerHTML = ONGLETS.map(([k, t]) => `<button type="button" data-filtre="${k}" aria-pressed="${k === filtre}">${t} (${k === 'tout' ? commandes.length : commandes.filter(c => c.statut === k).length})</button>`).join('');
     const l = commandes.filter(c => filtre === 'tout' || c.statut === filtre);
     $('commandes').innerHTML = l.map(c => {
-      const ps = c.photos_commande_items.map(i => i.photos_classes).filter(Boolean).sort((a, b) => natural(a.classe, b.classe) || a.position - b.position);
+      const ps = c.photos_commande_items.filter(i => i.photos_classes).map(i => ({ ...i.photos_classes, quantite: i.quantite || 1 })).sort((a, b) => natural(a.classe, b.classe) || a.position - b.position);
       const actions = { en_attente: [['payee', 'Marquer payée', ''], ['annulee', 'Annuler', 'btn-danger']], payee: [['remise', 'Marquer remise', ''], ['annulee', 'Annuler', 'btn-danger']], remise: [['payee', 'Annuler la remise', 'btn-contour']], annulee: [] }[c.statut];
       return `<div class="commande" data-id="${c.id}"><header><span><b>${esc(c.prenom)} ${esc(c.nom)}</b> <span class="note">${esc(c.email)}</span></span><span class="statut ${c.statut}">${LIBELLES[c.statut]}</span></header>
         <p>${euros(c.total_centimes)} · ${new Date(c.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</p>
-        <p class="note">${ps.map(p => `${esc(p.classe)} (photo ${p.position})`).join(', ')}</p>
+        <p class="note">${ps.map(p => `${esc(p.classe)} (photo ${p.position})${p.quantite > 1 ? ` <b>× ${p.quantite}</b>` : ''}`).join(', ')}</p>
         <div class="actions">${actions.map(([s, t, k]) => `<button class="btn btn-petit ${k}" data-statut="${s}" type="button">${t}</button>`).join('')}</div></div>`;
     }).join('') || '<p class="note">Aucune commande.</p>';
   }
@@ -279,7 +279,7 @@
     commandes.filter(c => c.statut === 'payee').forEach(c => c.photos_commande_items.forEach(i => {
       const p = i.photos_classes; if (!p) return;
       const cle = [p.periode, p.annee, p.classe, p.position].join('|');
-      compte.set(cle, (compte.get(cle) || 0) + 1);
+      compte.set(cle, (compte.get(cle) || 0) + (i.quantite || 1));
     }));
     const l = [...compte.entries()].map(([k, n]) => ({ p: k.split('|'), n })).sort((a, b) => natural(a.p[2], b.p[2]) || a.p[3] - b.p[3]);
     $('impression').innerHTML = l.length

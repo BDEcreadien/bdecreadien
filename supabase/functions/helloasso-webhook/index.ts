@@ -249,10 +249,10 @@ async function handlePhotoPayment(order: any): Promise<boolean> {
 
   if (RESEND && cmd.email) {
     const { data: items } = await supa.from('photos_commande_items')
-      .select('photos_classes(periode, annee, classe, position)').eq('commande_id', cmd.id)
-    const lignes = (items ?? []).map((i: any) => i.photos_classes).filter(Boolean)
-      .sort((a: any, b: any) => (a.classe + a.position).localeCompare(b.classe + b.position, 'fr', { numeric: true }))
-      .map((p: any) => `<li style="margin:4px 0">Classe ${escapeHtml(p.classe)}, photo ${p.position} <span style="color:#999">(${escapeHtml(p.periode)})</span></li>`).join('')
+      .select('quantite, photos_classes(periode, annee, classe, position)').eq('commande_id', cmd.id)
+    const lignes = (items ?? []).filter((i: any) => i.photos_classes)
+      .sort((a: any, b: any) => (a.photos_classes.classe + a.photos_classes.position).localeCompare(b.photos_classes.classe + b.photos_classes.position, 'fr', { numeric: true }))
+      .map((i: any) => `<li style="margin:4px 0">Classe ${escapeHtml(i.photos_classes.classe)}, photo ${i.photos_classes.position}${i.quantite > 1 ? ` <b>× ${i.quantite}</b>` : ''} <span style="color:#999">(${escapeHtml(i.photos_classes.periode)})</span></li>`).join('')
     const montant = (cmd.total_centimes / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
     const html = `<!DOCTYPE html><html><head><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
 <body style="margin:0;padding:16px;background:white;font-family:sans-serif;color-scheme:light">

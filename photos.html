@@ -98,7 +98,12 @@
     .photo img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s; }
     .photo button.zoom:hover img { transform:scale(1.04); }
     .photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 4px 12px; }
-    .photo figcaption span { font:400 24px 'Bebas Neue', sans-serif; letter-spacing:1px; }
+    .photo figcaption > span:first-child { font:400 24px 'Bebas Neue', sans-serif; letter-spacing:1px; }
+    .pas { display:inline-flex; align-items:center; gap:4px; background:#f3edfc; border-radius:24px; padding:3px; }
+    .pas button { width:36px; height:36px; border:0; border-radius:50%; background:#fff; color:var(--violet); font:700 22px/1 'Barlow', sans-serif; cursor:pointer; box-shadow:0 1px 3px rgba(70,1,134,.25); }
+    .pas button:disabled { opacity:.35; cursor:default; }
+    .pas b { min-width:30px; text-align:center; font:400 24px/1 'Bebas Neue', sans-serif; color:var(--violet); }
+    .photo .fois { position:absolute; top:-10px; left:-10px; z-index:2; min-width:42px; height:34px; padding:0 10px; border-radius:17px; background:var(--violet); color:#fff; font:400 22px/34px 'Bebas Neue', sans-serif; text-align:center; font-style:normal; box-shadow:0 4px 12px rgba(0,0,0,.25); }
 
     .vide { text-align:center; padding:30px 10px 14px; }
     .vide .cadres { position:relative; width:220px; height:130px; margin:0 auto 18px; }
@@ -207,9 +212,15 @@
   const prix = n => n <= 0 ? 0 : n === 1 ? 300 : 500 + (n - 2) * 150;
   const libelleAnnee = a => { const m = /^(\d+)A$/i.exec(a); return m ? `${m[1]}${m[1] === '1' ? 'ère' : 'ème'} année` : a.charAt(0).toUpperCase() + a.slice(1).toLowerCase(); };
 
-  let photos = [], periode = null, panier = [], session = null, demo = false, estBureau = false;
+  let photos = [], periode = null, panier = {}, session = null, demo = false, estBureau = false;
   const urls = new Map();
-  try { panier = JSON.parse(sessionStorage.getItem('photos_panier') || '[]'); } catch { panier = []; }
+  try {
+    const brut = JSON.parse(sessionStorage.getItem('photos_panier') || '{}');
+    panier = Array.isArray(brut) ? Object.fromEntries(brut.map(id => [id, 1])) : (brut && typeof brut === 'object' ? brut : {});
+  } catch { panier = {}; }
+  const qte = id => panier[id] || 0;
+  const nbPhotos = () => Object.values(panier).reduce((s, q) => s + q, 0);
+  const MAX_PAR_PHOTO = 10, MAX_TOTAL = 30;
   const sauver = () => { if (!demo) try { sessionStorage.setItem('photos_panier', JSON.stringify(panier)); } catch {} };
   const parId = id => photos.find(p => p.id === id);
 
@@ -256,7 +267,7 @@
     $('fil').innerHTML = fil.join('');
 
     if (!doPeriode.length) { $('vue').innerHTML = ecranVide(); return; }
-    const pastille = ids => { const n = ids.filter(id => panier.includes(id)).length; return n ? `<i class="pastille" title="${n} dans ta sélection">${n}</i>` : ''; };
+    const pastille = ids => { const n = ids.reduce((s, id) => s + qte(id), 0); return n ? `<i class="pastille" title="${n} dans ta sélection">${n}</i>` : ''; };
 
     if (!annee) {
       const groupes = [...new Set(doPeriode.map(p => p.annee))].sort(natural);
@@ -275,12 +286,13 @@
     } else {
       const ps = doPeriode.filter(p => p.annee === annee && p.classe === classe).sort((a, b) => a.position - b.position);
       $('vue').innerHTML = `<h2>Classe ${esc(classe)}</h2><div class="photos">${ps.map(p => `
-        <figure class="photo ${panier.includes(p.id) ? 'choisie' : ''}" data-id="${p.id}">
+        <figure class="photo ${qte(p.id) ? 'choisie' : ''}" data-id="${p.id}">${qte(p.id) > 1 ? `<i class="fois">× ${qte(p.id)}</i>` : ''}
           <button type="button" class="zoom" data-zoom="${p.id}" aria-label="Agrandir la photo ${p.position} de la classe ${esc(classe)}"><img alt="" data-img="${p.id}" hidden></button>
           <figcaption><span>Photo ${p.position}</span>
-            <button type="button" class="btn btn-petit ${panier.includes(p.id) ? 'btn-contour' : ''}" data-choisir="${p.id}">${panier.includes(p.id) ? 'Retirer' : 'Ajouter'}</button></figcaption>
+            ${qte(p.id) ? `<span class="pas" role="group" aria-label="Exemplaires de la photo ${p.position}"><button type="button" data-moins="${p.id}" aria-label="Un exemplaire de moins">−</button><b aria-live="polite">${qte(p.id)}</b><button type="button" data-plus="${p.id}" aria-label="Un exemplaire de plus" ${qte(p.id) >= MAX_PAR_PHOTO ? 'disabled' : ''}>+</button></span>`
+              : `<button type="button" class="btn btn-petit" data-plus="${p.id}">Ajouter</button>`}</figcaption>
         </figure>`).join('')}</div>
-        <p class="note">Les aperçus sont filigranés. Tu reçois ta photo en tirage papier.</p>`;
+        <p class="note">Les aperçus sont filigranés. Tu peux commander plusieurs exemplaires d'une même photo.</p>`;
       chargerImages(ps);
     }
   }
@@ -297,24 +309,28 @@
   // ── Sélection ────────────────────────────────────────────────
   function majPanier() {
     sauver();
-    const n = panier.length;
+    const n = nbPhotos();
     $('panier').hidden = !n;
     $('panier-total').textContent = euros(prix(n));
     $('panier-nb').textContent = `${n} photo${n > 1 ? 's' : ''}`;
   }
-  function basculer(id) {
-    panier = panier.includes(id) ? panier.filter(x => x !== id) : [...panier, id];
+  function changer(id, delta) {
+    const q = Math.max(0, Math.min(MAX_PAR_PHOTO, qte(id) + delta));
+    if (delta > 0 && nbPhotos() >= MAX_TOTAL) { $('messages').innerHTML = `<p class="bandeau info" role="status">Maximum ${MAX_TOTAL} photos par commande.</p>`; return; }
+    if (q) panier[id] = q; else delete panier[id];
     majPanier(); afficher();
   }
   function ouvrirPanier() {
-    panier = panier.filter(parId);
-    $('liste-panier').innerHTML = panier.length ? panier.map(id => { const p = parId(id);
-      return `<div class="ligne"><span><b>Classe ${esc(p.classe)}</b>, photo ${p.position} <small style="color:var(--doux)">(${esc(libelleAnnee(p.annee))})</small></span><button class="btn btn-contour btn-petit" data-retirer="${id}" type="button">Retirer</button></div>`; }).join('')
+    panier = Object.fromEntries(Object.entries(panier).filter(([id]) => parId(id)));
+    const ids = Object.keys(panier), n = nbPhotos();
+    $('liste-panier').innerHTML = ids.length ? ids.map(id => { const p = parId(id);
+      return `<div class="ligne"><span><b>Classe ${esc(p.classe)}</b>, photo ${p.position} <small style="color:var(--doux)">(${esc(libelleAnnee(p.annee))})</small></span>
+        <span class="pas"><button type="button" data-moins="${id}" data-dans-panier aria-label="Un exemplaire de moins">−</button><b>${panier[id]}</b><button type="button" data-plus="${id}" data-dans-panier aria-label="Un exemplaire de plus" ${panier[id] >= MAX_PAR_PHOTO ? 'disabled' : ''}>+</button></span></div>`; }).join('')
       : '<p class="note">Ta sélection est vide.</p>';
-    $('total-nb').textContent = `${panier.length} photo${panier.length > 1 ? 's' : ''}`;
-    $('total-prix').textContent = euros(prix(panier.length));
-    $('btn-payer').disabled = !panier.length || demo;
-    $('btn-payer').textContent = demo ? 'Démo : paiement désactivé' : `Payer ${euros(prix(panier.length))}`;
+    $('total-nb').textContent = `${n} photo${n > 1 ? 's' : ''}`;
+    $('total-prix').textContent = euros(prix(n));
+    $('btn-payer').disabled = !n || demo;
+    $('btn-payer').textContent = demo ? 'Démo : paiement désactivé' : `Payer ${euros(prix(n))}`;
     $('erreur-payer').textContent = '';
     if (!$('dlg-panier').open) $('dlg-panier').showModal();
   }
@@ -328,14 +344,14 @@
       const r = await fetch('/api/photos-commande', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s?.access_token || ''}` },
-        body: JSON.stringify({ ids: panier }),
+        body: JSON.stringify({ items: Object.entries(panier).map(([id, q]) => ({ id, qte: q })) }),
       });
       const rep = await r.json().catch(() => ({}));
       if (!r.ok || !rep.redirectUrl) throw new Error(rep.error || 'Commande impossible, réessaie');
       location.href = rep.redirectUrl;
     } catch (e) {
       $('erreur-payer').textContent = e.message;
-      bouton.disabled = false; bouton.textContent = `Payer ${euros(prix(panier.length))}`;
+      bouton.disabled = false; bouton.textContent = `Payer ${euros(prix(nbPhotos()))}`;
     }
   }
 
@@ -343,11 +359,11 @@
   const STATUTS = { en_attente: 'En attente de paiement', payee: 'Payée, en préparation', remise: 'Remise', annulee: 'Annulée' };
   async function mesCommandes() {
     $('dlg-commandes').showModal();
-    const { data, error } = await sb.from('photos_commandes').select('id, statut, total_centimes, created_at, photos_commande_items(photos_classes(classe, position))').order('created_at', { ascending: false });
+    const { data, error } = await sb.from('photos_commandes').select('id, statut, total_centimes, created_at, photos_commande_items(quantite, photos_classes(classe, position))').order('created_at', { ascending: false });
     $('liste-commandes').innerHTML = error ? '<p class="note">Impossible de charger tes commandes.</p>'
       : data.length ? data.map(c => `<div class="ligne" style="align-items:flex-start"><div>
           <b>${new Date(c.created_at).toLocaleDateString('fr-FR')}</b> · ${euros(c.total_centimes)}<br>
-          <small style="color:var(--doux)">${c.photos_commande_items.map(i => i.photos_classes ? `${esc(i.photos_classes.classe)} (photo ${i.photos_classes.position})` : '').filter(Boolean).join(', ')}</small></div>
+          <small style="color:var(--doux)">${c.photos_commande_items.map(i => i.photos_classes ? `${esc(i.photos_classes.classe)} (photo ${i.photos_classes.position})${i.quantite > 1 ? ' × ' + i.quantite : ''}` : '').filter(Boolean).join(', ')}</small></div>
           <span class="statut ${c.statut}">${STATUTS[c.statut] || c.statut}</span></div>`).join('')
         : '<p class="note">Tu n\'as pas encore commandé.</p>';
   }
@@ -358,7 +374,7 @@
     if (p.get('erreur') === '1') return banner('Une erreur s\'est produite pendant le paiement. Réessaie ou contacte le BDE.', 'erreur');
     const id = p.get('commande');
     if (p.get('confirme') !== '1' || !/^[0-9a-f-]{36}$/i.test(id || '')) return;
-    panier = []; majPanier();
+    panier = {}; majPanier();
     banner('Merci ! Nous vérifions ton paiement…', 'info');
     for (let i = 0; i < 12; i++) {
       const { data } = await sb.from('photos_commandes').select('statut').eq('id', id).maybeSingle();
@@ -374,8 +390,8 @@
     if (!t) return;
     if (t.dataset.periode) { periode = t.dataset.periode; aller(''); afficher(); }
     else if (t.dataset.aller !== undefined) aller(t.dataset.aller, t.dataset.classe);
-    else if (t.dataset.choisir) basculer(t.dataset.choisir);
-    else if (t.dataset.retirer) { basculer(t.dataset.retirer); ouvrirPanier(); }
+    else if (t.dataset.plus) { changer(t.dataset.plus, 1); if (t.hasAttribute('data-dans-panier')) ouvrirPanier(); }
+    else if (t.dataset.moins) { changer(t.dataset.moins, -1); if (t.hasAttribute('data-dans-panier')) ouvrirPanier(); }
     else if (t.dataset.zoom) { const u = urls.get(t.dataset.zoom); if (u) { $('zoom-img').src = u; $('dlg-zoom').showModal(); } }
   });
   window.addEventListener('hashchange', afficher);
@@ -391,7 +407,7 @@
     const { data: bureau } = await sb.rpc('est_bureau');
     estBureau = bureau === true;
     if (new URLSearchParams(location.search).get('demo') === '1' && estBureau) {
-      demo = true; photos = donneesDemo(); panier = [];
+      demo = true; photos = donneesDemo(); panier = {};
       $('messages').innerHTML = '<p class="bandeau demo">Mode démo : fausses photos pour voir le rendu, paiement désactivé. <a href="/photos">Quitter la démo</a></p>';
     } else {
       const { data, error } = await sb.from('photos_classes').select('id, periode, annee, classe, position, chemin').order('periode');
@@ -399,7 +415,7 @@
       photos = data;
     }
     periode = [...new Set(photos.map(p => p.periode))].sort().reverse()[0] || null;
-    panier = panier.filter(parId);
+    panier = Object.fromEntries(Object.entries(panier).filter(([id]) => parId(id)));
     majPanier(); afficher(); if (!demo) suivreRetour();
   })();
 })();
