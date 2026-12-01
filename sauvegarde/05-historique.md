@@ -17,12 +17,10 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Le paiement direct de la photo de classe a été essayé puis annulé à la demande (formulaire du site rétabli, colonne `paiement_direct` supprimée)
 - Constat : l'écriture automatique dans `transactions` par le webhook échoue toujours (colonnes `type` et `date_operation` inexistantes). Rien n'est ajouté à la trésorerie, et ce n'est pas souhaité
 
-## 2026-11-29 — Calendrier de l'Avent
+## 2026-12-01 — Calendrier de l'Avent retiré
 
-- `calendrier.html` (public, adresse `/calendrier`) : boule de Noël au zigzag du logo, 14 cases (jours d'école du 1 au 18/12), inscription unique avec le compte étudiant, lots gagnés
-- `calendrier-bureau.html` (bureau ou admin) : lots modifiables, inscriptions physiques, QR code, tirage en plein écran, story 1080x1920, mail au gagnant au clic (`functions/api/avent-mail.js`)
-- SQL 073 (appliquée) : `avent_inscriptions`, `avent_cases`, fonctions `avent_public`, `avent_inscrire`, `avent_ajouter`, `avent_tirer`. Tirage définitif, impossible avant la date, un gain par personne. Annuler un tirage : SQL uniquement (remettre `gagnant_id`, `tire_le`, `tire_par`, `mail_envoye_le` à null)
-- Commun : `js/avent.js`, `css/avent.css` (incrémenter `?v=` après modification)
+- Pas de version en ligne : `calendrier.html`, `calendrier-bureau.html`, `js/avent.js`, `css/avent.css`, `functions/api/avent-mail.js` supprimés (récupérables via git, commit `ee3ac8c`)
+- Restent en base, inutilisés : tables `avent_inscriptions` (1 ligne) et `avent_cases`, fonctions `avent_*` (SQL 073)
 
 ## 2026-11-29 — Mails de production renvoyés
 
