@@ -24,6 +24,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - `functions/api/photos-commande.js` : prix calculé en base, paiement HelloAsso Checkout ; `helloasso-webhook` (déployée, `--no-verify-jwt`) relie le paiement à la commande par `checkoutIntentId` (les métadonnées ne reviennent pas) et envoie le mail de confirmation
 - Les aperçus sont filigranés dans le navigateur au moment de l'import ; les originaux restent chez le bureau (livraison papier, pas de numérique)
 - SQL 076 (appliquée) : `photos_commande_items.quantite` ; `photos_commander(p_items jsonb)` remplace la version à liste d'identifiants. Plusieurs exemplaires d'une même photo (max 10 par photo, 30 par commande), chaque exemplaire compte pour le prix
+- Protection des aperçus (`photos.html`) : filigrane dessiné dans l'image à l'import, signature de l'étudiant (prénom nom) superposée sur les photos, pas de clic droit, glisser, Cmd/Ctrl+S ni impression. Une capture d'écran ne peut pas être bloquée par un site
 - `/photos?demo=1` (bureau uniquement) : fausses photos pour voir le rendu, paiement désactivé
 - Dossier "année" (1A, 2A...) affiché "1ère année", "2ème année"... (voir `libelleAnnee` dans `photos.html`)
 

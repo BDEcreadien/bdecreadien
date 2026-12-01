@@ -134,6 +134,13 @@
     .total strong { font:400 44px/1 'Bebas Neue', sans-serif; color:var(--violet); }
     .statut { display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:700; background:#efe7fb; color:var(--violet); }
     .statut.payee { background:#dcfce7; color:#14532d; } .statut.annulee { background:#f1f1f4; color:#666; }
+    /* Protection des aperçus : signature de l'étudiant, pas d'enregistrement ni d'impression */
+    .photo img, .classe img, #zoom-img { pointer-events:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-user-drag:none; }
+    .photo button.zoom, .classe, .zoom-wrap { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+    .photo button.zoom::after, .zoom-wrap::after { content:''; position:absolute; inset:0; z-index:1; background-image:var(--signature, none); background-size:240px 150px; pointer-events:none; }
+    .classe::before { content:''; position:absolute; inset:0; z-index:1; background-image:var(--signature, none); background-size:190px 120px; pointer-events:none; }
+    .zoom-wrap { position:relative; line-height:0; }
+    @media print { body > * { display:none !important; } body::after { content:'Impression non autorisée'; display:block; padding:40px; font:700 28px sans-serif; } }
     @media (prefers-reduced-motion:reduce) { .cadre, dialog[open] { animation:none; } }
   </style>
 </head>
@@ -194,7 +201,7 @@
 </dialog>
 
 <dialog id="dlg-zoom" class="large">
-  <img id="zoom-img" alt="Aperçu de la photo de classe">
+  <div class="zoom-wrap"><img id="zoom-img" alt="Aperçu de la photo de classe"></div>
   <form method="dialog" style="text-align:center;margin-top:10px"><button class="btn btn-contour btn-petit" style="background:#fff">Fermer</button></form>
 </dialog>
 
@@ -384,6 +391,21 @@
     banner('Ton paiement est en cours de validation. Tu recevras un e-mail de confirmation, retrouve aussi ta commande dans « Mes commandes ».', 'info');
   }
 
+  // ── Protection des aperçus ───────────────────────────────────
+  // Une capture d'écran ne peut pas être empêchée par un site : on la décourage (pas d'enregistrement,
+  // pas d'impression) et on y fait figurer le nom de l'étudiant, en plus du filigrane dessiné dans l'image.
+  async function signer() {
+    let nom = '';
+    try { const pr = await window.Auth.getProfil(); nom = [pr?.prenom, pr?.nom].filter(Boolean).join(' '); } catch {}
+    if (!nom) nom = (session?.user?.email || 'BDE CREAD').split('@')[0];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><text x="120" y="80" transform="rotate(-24 120 75)" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="rgba(255,255,255,.6)" stroke="rgba(0,0,0,.35)" stroke-width=".7">${esc(nom)}</text></svg>`;
+    document.documentElement.style.setProperty('--signature', `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`);
+  }
+  const protege = e => e.target.closest?.('.photo, .classe, #dlg-zoom');
+  document.addEventListener('contextmenu', e => { if (protege(e)) e.preventDefault(); });
+  document.addEventListener('dragstart', e => { if (protege(e)) e.preventDefault(); });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['s', 'p'].includes(e.key.toLowerCase())) e.preventDefault(); });
+
   // ── Événements ───────────────────────────────────────────────
   document.addEventListener('click', e => {
     const t = e.target.closest('button');
@@ -404,6 +426,7 @@
     session = s;
     if (!session) { $('porte').hidden = false; return; }
     $('contenu').hidden = false;
+    signer();
     const { data: bureau } = await sb.rpc('est_bureau');
     estBureau = bureau === true;
     if (new URLSearchParams(location.search).get('demo') === '1' && estBureau) {
