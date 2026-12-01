@@ -287,20 +287,20 @@
       const premieres = classes.map(c => doPeriode.filter(p => p.annee === annee && p.classe === c).sort((a, b) => a.position - b.position)[0]);
       $('vue').innerHTML = `<h2>${esc(libelleAnnee(annee))}</h2><div class="classes">${classes.map((c, i) => {
         const ps = doPeriode.filter(p => p.annee === annee && p.classe === c);
-        return `<button type="button" class="classe" data-aller="${esc(annee)}" data-classe="${esc(c)}">${pastille(ps.map(p => p.id))}<img alt="" data-img="${premieres[i].id}" hidden><span class="legende"><strong>${esc(c)}</strong><span class="sous">${ps.length} photo${ps.length > 1 ? 's' : ''}</span></span></button>`;
+        return `<button type="button" class="classe" data-sig="${esc(premieres[i].periode)}" data-aller="${esc(annee)}" data-classe="${esc(c)}">${pastille(ps.map(p => p.id))}<img alt="" data-img="${premieres[i].id}" hidden><span class="legende"><strong>${esc(c)}</strong><span class="sous">${ps.length} photo${ps.length > 1 ? 's' : ''}</span></span></button>`;
       }).join('')}</div>`;
-      chargerImages(premieres);
+      appliquerSignatures(); chargerImages(premieres);
     } else {
       const ps = doPeriode.filter(p => p.annee === annee && p.classe === classe).sort((a, b) => a.position - b.position);
       $('vue').innerHTML = `<h2>Classe ${esc(classe)}</h2><div class="photos">${ps.map(p => `
-        <figure class="photo ${qte(p.id) ? 'choisie' : ''}" data-id="${p.id}">${qte(p.id) > 1 ? `<i class="fois">× ${qte(p.id)}</i>` : ''}
+        <figure class="photo ${qte(p.id) ? 'choisie' : ''}" data-id="${p.id}" data-sig="${esc(p.periode)}">${qte(p.id) > 1 ? `<i class="fois">× ${qte(p.id)}</i>` : ''}
           <button type="button" class="zoom" data-zoom="${p.id}" aria-label="Agrandir la photo ${p.position} de la classe ${esc(classe)}"><img alt="" data-img="${p.id}" hidden></button>
           <figcaption><span>Photo ${p.position}</span>
             ${qte(p.id) ? `<span class="pas" role="group" aria-label="Exemplaires de la photo ${p.position}"><button type="button" data-moins="${p.id}" aria-label="Un exemplaire de moins">−</button><b aria-live="polite">${qte(p.id)}</b><button type="button" data-plus="${p.id}" aria-label="Un exemplaire de plus" ${qte(p.id) >= MAX_PAR_PHOTO ? 'disabled' : ''}>+</button></span>`
               : `<button type="button" class="btn btn-petit" data-plus="${p.id}">Ajouter</button>`}</figcaption>
         </figure>`).join('')}</div>
         <p class="note">Les aperçus sont filigranés. Tu peux commander plusieurs exemplaires d'une même photo.</p>`;
-      chargerImages(ps);
+      appliquerSignatures(); chargerImages(ps);
     }
   }
 
@@ -393,14 +393,16 @@
 
   // ── Protection des aperçus ───────────────────────────────────
   // Une capture d'écran ne peut pas être empêchée par un site : on la décourage (pas d'enregistrement,
-  // pas d'impression) et on y fait figurer le nom de l'étudiant, en plus du filigrane dessiné dans l'image.
-  async function signer() {
-    let nom = '';
-    try { const pr = await window.Auth.getProfil(); nom = [pr?.prenom, pr?.nom].filter(Boolean).join(' '); } catch {}
-    if (!nom) nom = (session?.user?.email || 'BDE CREAD').split('@')[0];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><text x="120" y="80" transform="rotate(-24 120 75)" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="rgba(255,255,255,.6)" stroke="rgba(0,0,0,.35)" stroke-width=".7">${esc(nom)}</text></svg>`;
-    document.documentElement.style.setProperty('--signature', `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`);
+  // pas d'impression) et on superpose « Année 2026/2027 » aux photos, en plus du filigrane dessiné dans l'image.
+  const signatures = new Map();
+  function signature(per) {
+    if (!signatures.has(per)) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><text x="120" y="80" transform="rotate(-24 120 75)" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="rgba(255,255,255,.62)" stroke="rgba(0,0,0,.35)" stroke-width=".7">${esc('Année ' + per.replace(/-/g, '/'))}</text></svg>`;
+      signatures.set(per, `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`);
+    }
+    return signatures.get(per);
   }
+  const appliquerSignatures = () => document.querySelectorAll('[data-sig]').forEach(el => el.style.setProperty('--signature', signature(el.dataset.sig)));
   const protege = e => e.target.closest?.('.photo, .classe, #dlg-zoom');
   document.addEventListener('contextmenu', e => { if (protege(e)) e.preventDefault(); });
   document.addEventListener('dragstart', e => { if (protege(e)) e.preventDefault(); });
@@ -414,7 +416,7 @@
     else if (t.dataset.aller !== undefined) aller(t.dataset.aller, t.dataset.classe);
     else if (t.dataset.plus) { changer(t.dataset.plus, 1); if (t.hasAttribute('data-dans-panier')) ouvrirPanier(); }
     else if (t.dataset.moins) { changer(t.dataset.moins, -1); if (t.hasAttribute('data-dans-panier')) ouvrirPanier(); }
-    else if (t.dataset.zoom) { const u = urls.get(t.dataset.zoom); if (u) { $('zoom-img').src = u; $('dlg-zoom').showModal(); } }
+    else if (t.dataset.zoom) { const u = urls.get(t.dataset.zoom); if (u) { $('zoom-img').src = u; $('dlg-zoom').querySelector('.zoom-wrap').style.setProperty('--signature', signature(parId(t.dataset.zoom).periode)); $('dlg-zoom').showModal(); } }
   });
   window.addEventListener('hashchange', afficher);
   $('btn-panier').addEventListener('click', ouvrirPanier);
@@ -426,7 +428,6 @@
     session = s;
     if (!session) { $('porte').hidden = false; return; }
     $('contenu').hidden = false;
-    signer();
     const { data: bureau } = await sb.rpc('est_bureau');
     estBureau = bureau === true;
     if (new URLSearchParams(location.search).get('demo') === '1' && estBureau) {
