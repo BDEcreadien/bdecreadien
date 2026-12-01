@@ -25,6 +25,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Les aperçus sont filigranés dans le navigateur au moment de l'import ; les originaux restent chez le bureau (livraison papier, pas de numérique)
 - SQL 076 (appliquée) : `photos_commande_items.quantite` ; `photos_commander(p_items jsonb)` remplace la version à liste d'identifiants. Plusieurs exemplaires d'une même photo (max 10 par photo, 30 par commande), chaque exemplaire compte pour le prix
 - Protection des aperçus (`photos.html`) : filigrane dessiné dans l'image à l'import, l'année scolaire (« Année 2026/2027 ») est dessinée dans l'image avec le filigrane, à l'import (`photos-bureau.html`, case « Remplacer les photos déjà en ligne » pour refaire un import), pas de clic droit, glisser, Cmd/Ctrl+S ni impression. Une capture d'écran ne peut pas être bloquée par un site
+- `photos.html` : l'en-tête et les dossiers d'année montrent de vraies photos tirées au hasard (pictogrammes pour les visiteurs non connectés). `photos-bureau.html` : bouton « Ajouter l'année sur ces photos » (redessine l'année sur les aperçus déjà en ligne) ; les chemins se terminant par `-a.jpg` ont déjà l'année
 - `/photos?demo=1` (bureau uniquement) : fausses photos pour voir le rendu, paiement désactivé
 - Dossier "année" (1A, 2A...) affiché "1ère année", "2ème année"... (voir `libelleAnnee` dans `photos.html`)
 

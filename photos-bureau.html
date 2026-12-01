@@ -89,6 +89,12 @@
 
     <section>
       <h2>Photos en ligne</h2>
+      <div id="bloc-annee" hidden style="background:var(--gris);border-radius:14px;padding:12px;margin-bottom:12px">
+        <p class="note"><b id="nb-sans-annee">0</b> photo(s) en ligne n'ont pas encore la mention « Année 2026/2027 » dessinée dans l'image. Un clic suffit : elle est ajoutée sur les aperçus déjà en ligne, sans avoir besoin de tes originaux.</p>
+        <div class="barre-progres" id="progres-annee" hidden><i></i></div>
+        <p class="note" id="etat-annee" role="status"></p>
+        <button class="btn" id="btn-annee" type="button" style="margin-top:8px">Ajouter l'année sur ces photos</button>
+      </div>
       <div id="bibliotheque"><p class="note">Aucune photo pour l'instant.</p></div>
     </section>
 
@@ -141,6 +147,7 @@
   function afficherChiffres() {
     const n = s => commandes.filter(c => c.statut === s).length;
     $('c-photos').textContent = photos.length;
+    $('nb-sans-annee').textContent = sansAnnee().length; $('bloc-annee').hidden = !sansAnnee().length; $('btn-annee').disabled = false;
     $('c-attente').textContent = n('en_attente'); $('c-payees').textContent = n('payee'); $('c-remises').textContent = n('remise');
     $('c-encaisse').textContent = euros(commandes.filter(c => c.statut === 'payee' || c.statut === 'remise').reduce((s, c) => s + c.total_centimes, 0));
   }
@@ -175,6 +182,27 @@
     $('btn-import').disabled = !aImporter.length;
   }
 
+  // Même motif pour le filigrane et pour l'année : les positions ne dépendent que de la largeur de l'image
+  function motif(ctx, w, h, dessiner) {
+    ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const pas = Math.round(w / 2.2), ligne = Math.round(w / 5.2);
+    for (let y = -h, r = 0; y < h; y += ligne, r++) for (let x = -w - (r % 2) * pas / 2; x < w; x += pas) dessiner(x, y);
+    ctx.restore();
+  }
+  const nomFiligrane = (ctx, w) => (x, y) => {
+    ctx.font = `700 ${Math.round(w / 17)}px "Barlow Condensed", Arial, sans-serif`; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.strokeText('BDE CREADIEN', x, y);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText('BDE CREADIEN', x, y);
+  };
+  const anneeFiligrane = (ctx, w, annee) => (x, y) => {
+    ctx.font = `700 ${Math.round(w / 40)}px "Barlow Condensed", Arial, sans-serif`; ctx.lineWidth = 1.5;
+    const dy = y + Math.round(w / 21);
+    ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.strokeText(annee, x, dy);
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(annee, x, dy);
+  };
+  const versJpeg = (canvas, q) => new Promise((ok, ko) => canvas.toBlob(b => b ? ok(b) : ko(new Error('image illisible')), 'image/jpeg', q));
+
   async function filigrane(fichier, annee) {
     const bmp = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
     const k = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
@@ -182,22 +210,44 @@
     const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(bmp, 0, 0, w, h); bmp.close?.();
-    ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7);
-    ctx.font = `700 ${Math.round(w / 17)}px "Barlow Condensed", Arial, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 2;
-    const pas = Math.round(w / 2.2), ligne = Math.round(w / 5.2);
-    const petit = `700 ${Math.round(w / 40)}px "Barlow Condensed", Arial, sans-serif`, grand = ctx.font, decalage = Math.round(w / 21);
-    for (let y = -h, r = 0; y < h; y += ligne, r++) for (let x = -w - (r % 2) * pas / 2; x < w; x += pas) {
-      ctx.font = grand; ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.strokeText('BDE CREADIEN', x, y);
-      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText('BDE CREADIEN', x, y);
-      // l'année scolaire fait partie de l'image, comme le filigrane
-      ctx.font = petit; ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.strokeText(annee, x, y + decalage);
-      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(annee, x, y + decalage);
+    const nom = nomFiligrane(ctx, w), an = anneeFiligrane(ctx, w, annee);
+    motif(ctx, w, h, (x, y) => { nom(x, y); an(x, y); });
+    return versJpeg(canvas, 0.72);
+  }
+
+  // Les photos importées avant l'ajout de l'année : on dessine l'année sur l'aperçu déjà en ligne (pas besoin des originaux)
+  const sansAnnee = () => photos.filter(p => !/-a\.jpg$/.test(p.chemin));
+  async function ajouterAnnee() {
+    const liste = sansAnnee();
+    if (!liste.length) return;
+    $('btn-annee').disabled = true; $('progres-annee').hidden = false;
+    const avertir = e => { e.preventDefault(); e.returnValue = ''; };
+    addEventListener('beforeunload', avertir);
+    let faites = 0; const erreurs = [];
+    for (const p of liste) {
+      $('etat-annee').textContent = `Photo ${faites + 1} / ${liste.length}`;
+      try {
+        const { data: sig, error: e0 } = await sb.storage.from('photos-classes').createSignedUrl(p.chemin, 600);
+        if (e0) throw e0;
+        const bmp = await createImageBitmap(await (await fetch(sig.signedUrl)).blob());
+        const canvas = document.createElement('canvas'); canvas.width = bmp.width; canvas.height = bmp.height;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(bmp, 0, 0); bmp.close?.();
+        motif(ctx, canvas.width, canvas.height, anneeFiligrane(ctx, canvas.width, 'Année ' + p.periode.replace('-', '/')));
+        const chemin = p.chemin.replace(/\.jpg$/, '') + '-a.jpg';
+        const { error: e1 } = await sb.storage.from('photos-classes').upload(chemin, await versJpeg(canvas, 0.8), { contentType: 'image/jpeg' });
+        if (e1) throw e1;
+        const { error: e2 } = await sb.from('photos_classes').update({ chemin }).eq('id', p.id);
+        if (e2) { await sb.storage.from('photos-classes').remove([chemin]); throw e2; }
+        await sb.storage.from('photos-classes').remove([p.chemin]);
+        p.chemin = chemin;
+      } catch (e) { erreurs.push(`${p.classe} photo ${p.position} (${e.message || 'erreur'})`); }
+      faites++;
+      $('progres-annee').firstElementChild.style.width = Math.round(faites / liste.length * 100) + '%';
     }
-    ctx.restore();
-    return new Promise((ok, ko) => canvas.toBlob(b => b ? ok(b) : ko(new Error('image illisible')), 'image/jpeg', 0.72));
+    removeEventListener('beforeunload', avertir);
+    $('etat-annee').textContent = `${liste.length - erreurs.length} photo(s) mise(s) à jour.` + (erreurs.length ? ` Échecs : ${erreurs.join(' ; ')}` : '');
+    $('progres-annee').hidden = true;
+    await charger();
   }
 
   async function importer() {
@@ -218,7 +268,7 @@
       $('etat-import').textContent = `Envoi ${faites + 1} / ${liste.length} : ${x.annee} / ${x.classe}`;
       try {
         const blob = await filigrane(x.fichier, annee);
-        const chemin = `${slug(periode)}/${slug(x.annee)}/${slug(x.classe)}/${x.position}-${Date.now().toString(36)}.jpg`;
+        const chemin = `${slug(periode)}/${slug(x.annee)}/${slug(x.classe)}/${x.position}-${Date.now().toString(36)}-a.jpg`;
         const { error: e1 } = await sb.storage.from('photos-classes').upload(chemin, blob, { contentType: 'image/jpeg' });
         if (e1) throw e1;
         const ancienne = existantes.get(cle(x));
@@ -305,6 +355,7 @@
   // ── Événements ───────────────────────────────────────────────
   $('dossier').addEventListener('change', analyserDossier);
   $('btn-import').addEventListener('click', importer);
+  $('btn-annee').addEventListener('click', ajouterAnnee);
   $('onglets').addEventListener('click', e => { const b = e.target.closest('[data-filtre]'); if (b) { filtre = b.dataset.filtre; afficherCommandes(); } });
   $('commandes').addEventListener('click', e => { const b = e.target.closest('[data-statut]'); if (b) changerStatut(b.closest('.commande').dataset.id, b.dataset.statut, b); });
   $('bibliotheque').addEventListener('click', e => { const b = e.target.closest('[data-supprimer]'); if (b) supprimerPhoto(b.dataset.supprimer); });
