@@ -1,6 +1,10 @@
 /liens        /menu             301
 /liens.html   /menu             301
 
+# Calendrier de l'Avent retiré : sans cette règle, une copie reste servie par le cache
+/calendrier         /           302
+/calendrier-bureau  /           302
+
 # Billetterie publique : /billetterie/<slug> → billetterie.html?slug=<slug>
 # (placeholder Cloudflare Pages : :slug capture la variable et la ré-injecte)
 
