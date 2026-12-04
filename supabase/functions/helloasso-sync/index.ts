@@ -7,6 +7,9 @@
 //                  BREVO_API_KEY, SUPABASE_SERVICE_ROLE_KEY
 // Protection : header Authorization: Bearer <HELLOASSO_WEBHOOK_TOKEN>
 
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { verifierPhotos } from '../_shared/photos.ts'
+
 const HA_BASE    = 'https://api.helloasso.com'
 const HA_ORG     = Deno.env.get('HELLOASSO_ORG_SLUG') || 'bde-creadien'
 
@@ -57,6 +60,10 @@ Deno.serve(async (req) => {
     Prefer:        'return=representation',
   }
 
+  // Photos de classe : indépendant de la boutique, une erreur ici ne bloque pas la suite
+  const photos = await verifierPhotos(createClient(SB, KEY, { auth: { persistSession: false } }))
+    .catch((e) => { console.error('[helloasso-sync] photos', e); return null })
+
   try {
     // 1. Récupérer les commandes en_attente ou panier avec email (créées < 7 jours)
     const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
@@ -65,7 +72,7 @@ Deno.serve(async (req) => {
       { headers: sbHeaders }
     )
     const commandes: any[] = await cmdRes.json()
-    if (!commandes.length) return json({ ok: true, synced: 0, message: 'Aucune commande en attente' })
+    if (!commandes.length) return json({ ok: true, synced: 0, message: 'Aucune commande en attente', photos })
 
     // 2. Token HelloAsso
     const haToken = await getHAToken()
@@ -156,7 +163,7 @@ Deno.serve(async (req) => {
       synced++
     }
 
-    return json({ ok: true, synced, checked: commandes.length, paiements_lus: payments.length, errors, details })
+    return json({ ok: true, synced, checked: commandes.length, paiements_lus: payments.length, errors, details, photos })
   } catch (e) {
     console.error('[helloasso-sync]', e)
     return json({ error: (e as Error).message }, 500)

@@ -27,6 +27,9 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Protection des aperçus (`photos.html`) : filigrane dessiné dans l'image à l'import, l'année scolaire (« Année 2026/2027 ») est dessinée dans l'image avec le filigrane, à l'import (`photos-bureau.html`, case « Remplacer les photos déjà en ligne » pour refaire un import), pas de clic droit, glisser, Cmd/Ctrl+S ni impression. Une capture d'écran ne peut pas être bloquée par un site
 - `photos.html` : l'en-tête et les dossiers d'année montrent de vraies photos tirées au hasard (pictogrammes pour les visiteurs non connectés). `photos-bureau.html` : bouton « Ajouter l'année sur ces photos » (redessine l'année sur les aperçus déjà en ligne) ; les chemins se terminant par `-a.jpg` ont déjà l'année
 - SQL 077 (appliquée) : `photos_commander` sans table temporaire ni DELETE. L'API Supabase refuse tout DELETE/UPDATE sans WHERE (« DELETE requires a WHERE clause ») et cette protection ne se reproduit pas en test SQL : toujours mettre un WHERE
+- Paiements : `_shared/photos.ts` valide une commande (mail compris). Appelé par `helloasso-webhook`, par la fonction `photos-verifier` (pages du site, `GET checkout-intents` chez HelloAsso) et par `helloasso-sync` (toutes les heures). Toutes déployées avec `--no-verify-jwt`
+- `photos-bureau.html` : « À imprimer » (vignette, exemplaires, destinataires) et « Suivi des commandes » (tableau, recherche, exports CSV, bouton « Vérifier les paiements »)
+- `_redirects` : `/calendrier` et `/calendrier-bureau` redirigés vers l'accueil (une copie restait servie par le cache)
 - `/photos?demo=1` (bureau uniquement) : fausses photos pour voir le rendu, paiement désactivé
 - Dossier "année" (1A, 2A...) affiché "1ère année", "2ème année"... (voir `libelleAnnee` dans `photos.html`)
 

@@ -1,4 +1,5 @@
 import { sendEmail } from '../_shared/mail.ts'
+import { validerCommandePhotos } from '../_shared/photos.ts'
 // Edge Function : helloasso-webhook
 // ============================================================================
 // Reçoit les notifications HelloAsso quand une commande est payée / remboursée.
@@ -228,59 +229,17 @@ async function handleBoutiquePayment(order: any, meta: any) {
   })
 }
 
-function escapeHtml(s: string) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
 // Commande de photos de classe : HelloAsso ne renvoie pas nos métadonnées, mais l'identifiant du
 // paiement (checkoutIntentId) enregistré à la création de la commande. Retourne true si c'est une commande de photos.
 async function handlePhotoPayment(order: any): Promise<boolean> {
   const intentId = order?.checkoutIntentId != null ? String(order.checkoutIntentId) : ''
   if (!intentId) return false
   const { data: cmd } = await supa.from('photos_commandes')
-    .select('id, prenom, email, total_centimes').eq('checkout_intent_id', intentId).limit(1).maybeSingle()
+    .select('id').eq('checkout_intent_id', intentId).limit(1).maybeSingle()
   if (!cmd) return false
 
-  // Une seule validation, même si HelloAsso renvoie la notification
-  const { data: maj } = await supa.from('photos_commandes')
-    .update({ statut: 'payee', paye_le: new Date().toISOString() })
-    .eq('id', cmd.id).eq('statut', 'en_attente').select('id')
-  if (!maj?.length) return true
-
-  if (RESEND && cmd.email) {
-    const { data: items } = await supa.from('photos_commande_items')
-      .select('quantite, photos_classes(periode, annee, classe, position)').eq('commande_id', cmd.id)
-    const lignes = (items ?? []).filter((i: any) => i.photos_classes)
-      .sort((a: any, b: any) => (a.photos_classes.classe + a.photos_classes.position).localeCompare(b.photos_classes.classe + b.photos_classes.position, 'fr', { numeric: true }))
-      .map((i: any) => `<li style="margin:4px 0">Classe ${escapeHtml(i.photos_classes.classe)}, photo ${i.photos_classes.position}${i.quantite > 1 ? ` <b>× ${i.quantite}</b>` : ''} <span style="color:#999">(${escapeHtml(i.photos_classes.periode)})</span></li>`).join('')
-    const montant = (cmd.total_centimes / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
-    const html = `<!DOCTYPE html><html><head><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
-<body style="margin:0;padding:16px;background:white;font-family:sans-serif;color-scheme:light">
-<div style="max-width:560px;margin:0 auto;border:1px solid #ebe6f5;border-radius:16px;overflow:hidden;color:#1a0030">
-  <div style="background:linear-gradient(135deg,#460186 0%,#D2396D 50%,#FF741F 100%);padding:14px 24px;text-align:center">
-    <p style="margin:0 0 2px;color:rgba(255,255,255,.6);font-size:9px;letter-spacing:4px;text-transform:uppercase">BDE CREAD LYON</p>
-    <p style="margin:0;color:white;font-size:30px;font-weight:900;letter-spacing:2px;font-family:Impact,'Arial Narrow',Arial,sans-serif">PHOTOS DE CLASSE</p>
-  </div>
-  <div style="background:white;padding:24px 28px">
-    <p style="margin:0 0 8px;font-size:15px">Salut <strong>${escapeHtml(cmd.prenom)}</strong>,</p>
-    <p style="margin:0 0 16px;font-size:17px;font-weight:700;color:#16a34a">Ta commande est confirmée !</p>
-    <p style="margin:0 0 8px;font-size:14px;color:#444">Ton paiement a bien été reçu. Tu as commandé :</p>
-    <ul style="margin:0 0 16px;padding-left:20px;font-size:14px;color:#1a0030">${lignes}</ul>
-    <div style="background:#f9f5ff;border-radius:12px;padding:14px 20px;margin-bottom:16px">
-      <p style="margin:0 0 4px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:0.5px">Montant payé</p>
-      <p style="margin:0;font-size:24px;font-weight:800;color:#460186">${montant}</p>
-    </div>
-    <p style="margin:0;font-size:14px;line-height:1.6;color:#444">Tes photos seront remises en tirage papier : on te prévient dès qu'elles sont prêtes.</p>
-    <p style="margin:20px 0 0;font-size:12px;color:#bbb;border-top:1px solid #f0e8ff;padding-top:14px">
-      Une question ? <a href="mailto:bdecreadien@gmail.com" style="color:#D2396D;text-decoration:none">bdecreadien@gmail.com</a>
-      &nbsp;·&nbsp;<a href="${SITE}" style="color:#D2396D;text-decoration:none">bdecreadien.fr</a>
-    </p>
-  </div>
-</div>
-</body></html>`
-    const res = await sendEmail(RESEND, { from: FROM, to: [cmd.email], subject: 'Photos de classe : ta commande est confirmée', html }).catch(() => null)
-    if (!res?.ok) console.error('[HA webhook] photos confirmation email failed', cmd.id, res?.status)
-  }
+  // Une seule validation (et un seul mail), même si la notification arrive deux fois
+  await validerCommandePhotos(supa, cmd.id)
   return true
 }
 

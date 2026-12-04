@@ -18,7 +18,16 @@
     header { background:linear-gradient(135deg, var(--violet), var(--rose) 70%, var(--orange)); color:#fff; padding:24px 16px; text-align:center; }
     header h1 { font:400 40px/1 'Bebas Neue', sans-serif; letter-spacing:2px; }
     header p { opacity:.85; font:600 12px 'Barlow Condensed', sans-serif; letter-spacing:4px; text-transform:uppercase; }
-    main { max-width:900px; margin:0 auto; padding:16px; display:flex; flex-direction:column; gap:16px; }
+    .titre-section { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .titre-section h2 { margin-bottom:6px; }
+    .suivi td, .tirages td { vertical-align:top; }
+    .suivi { min-width:660px; } .tirages { min-width:520px; }
+    .lig { display:flex; align-items:center; gap:8px; margin-bottom:4px; white-space:nowrap; }
+    .mini { width:52px; height:36px; object-fit:cover; border-radius:4px; background:#e9e4f5; flex-shrink:0; }
+    .grande { width:110px; height:76px; }
+    .qte { font:400 28px/1 'Bebas Neue', sans-serif; color:var(--violet); }
+    td .actions { margin-top:0; }
+    main { max-width:960px; margin:0 auto; padding:16px; display:flex; flex-direction:column; gap:16px; }
     section { background:#fff; border-radius:18px; box-shadow:0 8px 30px rgba(70,1,134,.1); padding:18px; }
     h2 { font:400 28px/1.1 'Bebas Neue', sans-serif; letter-spacing:1px; margin-bottom:12px; }
     h3 { font-size:15px; margin:12px 0 6px; }
@@ -48,8 +57,6 @@
     .onglets { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
     .onglets button { border:2px solid var(--trait); background:#fff; border-radius:18px; padding:4px 14px; font:700 14px 'Barlow', sans-serif; cursor:pointer; }
     .onglets button[aria-pressed=true] { border-color:var(--violet); background:#efe7fb; color:var(--violet); }
-    .commande { border:1px solid var(--trait); border-radius:14px; padding:12px; margin-bottom:10px; }
-    .commande header { all:unset; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
     .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
     .statut { display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:700; background:#efe7fb; color:var(--violet); }
     .statut.payee { background:#dcfce7; color:#14532d; } .statut.annulee { background:#f1f1f4; color:#666; } .statut.remise { background:#e0f2fe; color:#075985; }
@@ -71,6 +78,21 @@
         <div><strong id="c-remises">0</strong><span>remises</span></div>
         <div><strong id="c-encaisse">0 €</strong><span>commandes payées</span></div>
       </div>
+    </section>
+
+    <section>
+      <div class="titre-section"><h2>À imprimer</h2><button class="btn btn-contour btn-petit" id="csv-impression" type="button">Exporter (CSV)</button></div>
+      <p class="note">Uniquement les commandes payées et pas encore remises.</p>
+      <div class="defile" id="impression"></div>
+    </section>
+
+    <section>
+      <div class="titre-section"><h2>Suivi des commandes</h2><button class="btn btn-petit" id="btn-verifier" type="button">Vérifier les paiements</button></div>
+      <p class="note" id="etat-paiements" role="status">Les paiements HelloAsso sont vérifiés à l'ouverture de la page.</p>
+      <div class="onglets" id="onglets" role="group" aria-label="Filtrer les commandes" style="margin-top:12px"></div>
+      <input type="text" id="recherche" placeholder="Rechercher un nom, un e-mail ou une classe" aria-label="Rechercher une commande">
+      <div class="defile" id="commandes" style="margin-top:10px"></div>
+      <button class="btn btn-contour btn-petit" id="csv-suivi" type="button" style="margin-top:10px">Exporter le suivi (CSV)</button>
     </section>
 
     <section>
@@ -98,17 +120,6 @@
       <div id="bibliotheque"><p class="note">Aucune photo pour l'instant.</p></div>
     </section>
 
-    <section>
-      <h2>Commandes</h2>
-      <div class="onglets" id="onglets" role="group" aria-label="Filtrer les commandes"></div>
-      <div id="commandes"></div>
-    </section>
-
-    <section>
-      <h2>À imprimer</h2>
-      <p class="note">Nombre d'exemplaires à tirer, d'après les commandes payées et pas encore remises.</p>
-      <div class="defile" id="impression"></div>
-    </section>
   </div>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -126,7 +137,7 @@
   const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'x';
   const IMAGE = /\.(jpe?g|png|webp)$/i;
 
-  let photos = [], commandes = [], filtre = 'payee', aImporter = [];
+  let photos = [], commandes = [], filtre = 'tout', aImporter = [];
   let minuterie;
   function toast(t, erreur) {
     const e = $('toast'); e.textContent = t; e.className = erreur ? 'erreur' : ''; e.hidden = false;
@@ -137,10 +148,11 @@
   async function charger() {
     const [p, c] = await Promise.all([
       sb.from('photos_classes').select('id, periode, annee, classe, position, chemin').order('periode').order('annee').order('classe').order('position'),
-      sb.from('photos_commandes').select('id, prenom, nom, email, statut, total_centimes, created_at, photos_commande_items(photo_id, quantite, photos_classes(periode, annee, classe, position))').order('created_at', { ascending: false }),
+      sb.from('photos_commandes').select('id, prenom, nom, email, statut, total_centimes, created_at, paye_le, remis_le, photos_commande_items(photo_id, quantite, photos_classes(periode, annee, classe, position, chemin))').order('created_at', { ascending: false }),
     ]);
     if (p.error) throw p.error; if (c.error) throw c.error;
     photos = p.data; commandes = c.data;
+    await chargerVignettes();
     afficherChiffres(); afficherBibliotheque(); afficherCommandes(); afficherImpression();
   }
 
@@ -314,21 +326,88 @@
     toast('Photo supprimée'); await charger();
   }
 
-  // ── Commandes ────────────────────────────────────────────────
-  const ONGLETS = [['payee', 'À remettre'], ['en_attente', 'En attente de paiement'], ['remise', 'Remises'], ['annulee', 'Annulées'], ['tout', 'Toutes']];
-  const LIBELLES = { en_attente: 'En attente de paiement', payee: 'Payée', remise: 'Remise', annulee: 'Annulée' };
+  // ── Suivi des commandes ──────────────────────────────────────
+  const ONGLETS = [['tout', 'Toutes'], ['payee', 'Payées, à remettre'], ['en_attente', 'En attente de paiement'], ['remise', 'Remises'], ['annulee', 'Annulées']];
+  const LIBELLES = { en_attente: 'En attente', payee: 'Payée', remise: 'Remise', annulee: 'Annulée' };
+  const vignettesCommandes = new Map();
+  const detail = c => c.photos_commande_items.filter(i => i.photos_classes).map(i => ({ ...i.photos_classes, quantite: i.quantite || 1 }))
+    .sort((a, b) => natural(a.classe, b.classe) || a.position - b.position);
+  const jour = d => d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  async function chargerVignettes() {
+    const manquants = [...new Set(commandes.flatMap(c => detail(c).map(p => p.chemin)))].filter(ch => ch && !vignettesCommandes.has(ch));
+    if (!manquants.length) return;
+    const { data } = await sb.storage.from('photos-classes').createSignedUrls(manquants, 3600);
+    (data || []).forEach(x => x.signedUrl && vignettesCommandes.set(x.path, x.signedUrl));
+  }
+  const image = (p, classe = '') => `<img class="mini ${classe}" alt="" loading="lazy" src="${esc(vignettesCommandes.get(p.chemin) || '')}">`;
+
+  const filtrees = () => {
+    const q = $('recherche').value.trim().toLowerCase();
+    return commandes.filter(c => (filtre === 'tout' || c.statut === filtre)
+      && (!q || [c.prenom, c.nom, c.email, ...detail(c).map(p => p.classe)].join(' ').toLowerCase().includes(q)));
+  };
   function afficherCommandes() {
     $('onglets').innerHTML = ONGLETS.map(([k, t]) => `<button type="button" data-filtre="${k}" aria-pressed="${k === filtre}">${t} (${k === 'tout' ? commandes.length : commandes.filter(c => c.statut === k).length})</button>`).join('');
-    const l = commandes.filter(c => filtre === 'tout' || c.statut === filtre);
-    $('commandes').innerHTML = l.map(c => {
-      const ps = c.photos_commande_items.filter(i => i.photos_classes).map(i => ({ ...i.photos_classes, quantite: i.quantite || 1 })).sort((a, b) => natural(a.classe, b.classe) || a.position - b.position);
-      const actions = { en_attente: [['payee', 'Marquer payée', ''], ['annulee', 'Annuler', 'btn-danger']], payee: [['remise', 'Marquer remise', ''], ['annulee', 'Annuler', 'btn-danger']], remise: [['payee', 'Annuler la remise', 'btn-contour']], annulee: [] }[c.statut];
-      return `<div class="commande" data-id="${c.id}"><header><span><b>${esc(c.prenom)} ${esc(c.nom)}</b> <span class="note">${esc(c.email)}</span></span><span class="statut ${c.statut}">${LIBELLES[c.statut]}</span></header>
-        <p>${euros(c.total_centimes)} · ${new Date(c.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</p>
-        <p class="note">${ps.map(p => `${esc(p.classe)} (photo ${p.position})${p.quantite > 1 ? ` <b>× ${p.quantite}</b>` : ''}`).join(', ')}</p>
-        <div class="actions">${actions.map(([s, t, k]) => `<button class="btn btn-petit ${k}" data-statut="${s}" type="button">${t}</button>`).join('')}</div></div>`;
-    }).join('') || '<p class="note">Aucune commande.</p>';
+    const l = filtrees();
+    $('commandes').innerHTML = l.length ? `<table class="suivi"><thead><tr><th>Étudiant</th><th>Photos commandées</th><th>Montant</th><th>Statut</th><th></th></tr></thead><tbody>${l.map(c => {
+      const ps = detail(c), n = ps.reduce((s, p) => s + p.quantite, 0);
+      const actions = { en_attente: [['payee', 'Marquer payée', 'btn-contour'], ['annulee', 'Annuler', 'btn-danger']], payee: [['remise', 'Marquer remise', ''], ['annulee', 'Annuler', 'btn-danger']], remise: [['payee', 'Annuler la remise', 'btn-contour']], annulee: [] }[c.statut];
+      const date = c.statut === 'remise' ? c.remis_le : c.statut === 'payee' ? c.paye_le : null, quand = date ? 'le ' + jour(date) : '';
+      return `<tr class="commande" data-id="${c.id}">
+        <td><b>${esc(c.prenom)} ${esc(c.nom)}</b><br><span class="note">${esc(c.email)}<br>${jour(c.created_at)}</span></td>
+        <td>${ps.map(p => `<div class="lig">${image(p)}<span>${esc(p.classe)}, photo ${p.position} <b>× ${p.quantite}</b></span></div>`).join('')}</td>
+        <td><b>${euros(c.total_centimes)}</b><br><span class="note">${n} photo${n > 1 ? 's' : ''}</span></td>
+        <td><span class="statut ${c.statut}">${LIBELLES[c.statut]}</span><br><span class="note">${quand}</span></td>
+        <td><div class="actions">${actions.map(([s, t, k]) => `<button class="btn btn-petit ${k}" data-statut="${s}" type="button">${t}</button>`).join('')}</div></td></tr>`;
+    }).join('')}</tbody></table>` : '<p class="note">Aucune commande.</p>';
   }
+
+  // Une ligne par photo à tirer, avec le nombre d'exemplaires et les destinataires
+  function tirages() {
+    const m = new Map();
+    commandes.filter(c => c.statut === 'payee').forEach(c => detail(c).forEach(p => {
+      const cle = [p.periode, p.annee, p.classe, p.position].join('|');
+      if (!m.has(cle)) m.set(cle, { ...p, n: 0, pour: [] });
+      const t = m.get(cle); t.n += p.quantite; t.pour.push(`${c.prenom} ${c.nom}${p.quantite > 1 ? ' × ' + p.quantite : ''}`);
+    }));
+    return [...m.values()].sort((a, b) => natural(a.classe, b.classe) || a.position - b.position);
+  }
+  function afficherImpression() {
+    const l = tirages(), total = l.reduce((s, x) => s + x.n, 0);
+    $('csv-impression').hidden = !l.length;
+    $('impression').innerHTML = l.length
+      ? `<table class="tirages"><thead><tr><th>Photo</th><th>Classe</th><th>Exemplaires</th><th>Pour</th></tr></thead><tbody>${l.map(x => `<tr><td>${image(x, 'grande')}</td><td><b>${esc(x.classe)}</b><br><span class="note">photo ${x.position}<br>${esc(x.periode)}</span></td><td class="qte">${x.n}</td><td class="note">${x.pour.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table><p class="note"><b>Total : ${total} tirage${total > 1 ? 's' : ''}.</b></p>`
+      : '<p class="note">Rien à imprimer pour l\'instant.</p>';
+  }
+
+  // ── Exports pour tableur (Excel, Numbers) ────────────────────
+  function exporter(nom, lignes) {
+    // une cellule commençant par = + - @ serait lue comme une formule
+    const cellule = v => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+    const blob = new Blob(['\ufeff' + lignes.map(l => l.map(cellule).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  const exporterImpression = () => exporter('photos-a-imprimer.csv', [['Année scolaire', 'Classe', 'Photo', 'Exemplaires', 'Pour'], ...tirages().map(x => [x.periode, x.classe, x.position, x.n, x.pour.join(', ')])]);
+  const exporterSuivi = () => exporter('photos-suivi.csv', [['Date', 'Prénom', 'Nom', 'E-mail', 'Photos', 'Nombre', 'Montant (€)', 'Statut', 'Payée le', 'Remise le'],
+    ...filtrees().map(c => [jour(c.created_at), c.prenom, c.nom, c.email, detail(c).map(p => `${p.classe} photo ${p.position} x${p.quantite}`).join(', '), detail(c).reduce((s, p) => s + p.quantite, 0), (c.total_centimes / 100).toFixed(2).replace('.', ','), LIBELLES[c.statut], jour(c.paye_le), jour(c.remis_le)])]);
+
+  // ── Paiements : demande à HelloAsso quelles commandes en attente sont réglées ───
+  async function verifierPaiements() {
+    const bouton = $('btn-verifier'); bouton.disabled = true;
+    $('etat-paiements').textContent = 'Vérification des paiements auprès de HelloAsso…';
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(`${window.SUPABASE_URL}/functions/v1/photos-verifier`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: window.SUPABASE_ANON, Authorization: `Bearer ${session?.access_token || ''}` }, body: '{}' });
+      const b = await r.json();
+      if (!r.ok) throw new Error(b.error || 'erreur ' + r.status);
+      await charger();
+      $('etat-paiements').textContent = `Vérifié à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : ${b.validees} commande${b.validees > 1 ? 's' : ''} passée${b.validees > 1 ? 's' : ''} en payée${b.erreurs ? `, ${b.erreurs} impossible(s) à vérifier` : ''}.`;
+    } catch (e) {
+      $('etat-paiements').textContent = 'Vérification impossible : ' + e.message + '. Réessaie avec le bouton.';
+    } finally { bouton.disabled = false; }
+  }
+
   async function changerStatut(id, statut, bouton) {
     const c = commandes.find(x => x.id === id);
     if (statut === 'payee' && c.statut === 'en_attente' && !confirm(`Confirmer que le paiement de ${c.prenom} ${c.nom} (${euros(c.total_centimes)}) est bien reçu ? Vérifie-le dans HelloAsso.`)) return;
@@ -339,23 +418,14 @@
     await charger();
   }
 
-  function afficherImpression() {
-    const compte = new Map();
-    commandes.filter(c => c.statut === 'payee').forEach(c => c.photos_commande_items.forEach(i => {
-      const p = i.photos_classes; if (!p) return;
-      const cle = [p.periode, p.annee, p.classe, p.position].join('|');
-      compte.set(cle, (compte.get(cle) || 0) + (i.quantite || 1));
-    }));
-    const l = [...compte.entries()].map(([k, n]) => ({ p: k.split('|'), n })).sort((a, b) => natural(a.p[2], b.p[2]) || a.p[3] - b.p[3]);
-    $('impression').innerHTML = l.length
-      ? `<table><thead><tr><th>Classe</th><th>Photo</th><th>Année scolaire</th><th>Exemplaires</th></tr></thead><tbody>${l.map(x => `<tr><td>${esc(x.p[2])}</td><td>${esc(x.p[3])}</td><td>${esc(x.p[0])}</td><td><b>${x.n}</b></td></tr>`).join('')}</tbody></table><p class="note">Total : ${l.reduce((s, x) => s + x.n, 0)} tirages.</p>`
-      : '<p class="note">Rien à imprimer pour l\'instant.</p>';
-  }
-
   // ── Événements ───────────────────────────────────────────────
   $('dossier').addEventListener('change', analyserDossier);
   $('btn-import').addEventListener('click', importer);
   $('btn-annee').addEventListener('click', ajouterAnnee);
+  $('btn-verifier').addEventListener('click', verifierPaiements);
+  $('recherche').addEventListener('input', afficherCommandes);
+  $('csv-impression').addEventListener('click', exporterImpression);
+  $('csv-suivi').addEventListener('click', exporterSuivi);
   $('onglets').addEventListener('click', e => { const b = e.target.closest('[data-filtre]'); if (b) { filtre = b.dataset.filtre; afficherCommandes(); } });
   $('commandes').addEventListener('click', e => { const b = e.target.closest('[data-statut]'); if (b) changerStatut(b.closest('.commande').dataset.id, b.dataset.statut, b); });
   $('bibliotheque').addEventListener('click', e => { const b = e.target.closest('[data-supprimer]'); if (b) supprimerPhoto(b.dataset.supprimer); });
@@ -367,6 +437,7 @@
     if (error || bureau !== true) { $('attente').textContent = error ? 'Chargement impossible. Recharge la page.' : 'Cette page est réservée au bureau du BDE.'; return; }
     try { await charger(); } catch (e) { $('attente').textContent = 'Chargement impossible : ' + e.message; return; }
     $('attente').hidden = true; $('contenu').hidden = false;
+    verifierPaiements();
   })();
 })();
 </script>

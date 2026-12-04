@@ -387,9 +387,16 @@
   }
 
   // ── Mes commandes et retour de paiement ──────────────────────
+  async function verifierPaiement(commandeId) {
+    try {
+      const { data: { session: s } } = await sb.auth.getSession();
+      await fetch(`${window.SUPABASE_URL}/functions/v1/photos-verifier`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: window.SUPABASE_ANON, Authorization: `Bearer ${s?.access_token || ''}` }, body: JSON.stringify({ commande_id: commandeId }) });
+    } catch {}
+  }
   const STATUTS = { en_attente: 'En attente de paiement', payee: 'Payée, en préparation', remise: 'Remise', annulee: 'Annulée' };
   async function mesCommandes() {
     $('dlg-commandes').showModal();
+    await verifierPaiement();
     const { data, error } = await sb.from('photos_commandes').select('id, statut, total_centimes, created_at, photos_commande_items(quantite, photos_classes(classe, position))').order('created_at', { ascending: false });
     $('liste-commandes').innerHTML = error ? '<p class="note">Impossible de charger tes commandes.</p>'
       : data.length ? data.map(c => `<div class="ligne" style="align-items:flex-start"><div>
@@ -408,6 +415,7 @@
     panier = {}; majPanier();
     banner('Merci ! Nous vérifions ton paiement…', 'info');
     for (let i = 0; i < 12; i++) {
+      if (i % 3 === 0) await verifierPaiement(id);
       const { data } = await sb.from('photos_commandes').select('statut').eq('id', id).maybeSingle();
       if (data?.statut === 'payee' || data?.statut === 'remise') return banner('Paiement confirmé ! Tu reçois un e-mail de confirmation, et on te prévient quand tes photos sont prêtes.', 'ok');
       await new Promise(r => setTimeout(r, 3000));
