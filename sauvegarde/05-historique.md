@@ -30,6 +30,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Paiements : `_shared/photos.ts` valide une commande (mail compris). Appelé par `helloasso-webhook`, par la fonction `photos-verifier` (pages du site, `GET checkout-intents` chez HelloAsso) et par `helloasso-sync` (toutes les heures). Toutes déployées avec `--no-verify-jwt`
 - `photos-bureau.html` : « À imprimer » (vignette, exemplaires, destinataires) et « Suivi des commandes » (tableau, recherche, exports CSV, bouton « Vérifier les paiements »)
 - `_redirects` : `/calendrier` et `/calendrier-bureau` redirigés vers l'accueil (une copie restait servie par le cache)
+- SQL 078 (appliquée) : vue `photos_suivi` (qui a commandé quoi, une ligne par photo), à ouvrir dans le Table Editor de Supabase
 - `/photos?demo=1` (bureau uniquement) : fausses photos pour voir le rendu, paiement désactivé
 - Dossier "année" (1A, 2A...) affiché "1ère année", "2ème année"... (voir `libelleAnnee` dans `photos.html`)
 

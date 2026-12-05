@@ -19,6 +19,7 @@
     body { font-family:'Barlow', sans-serif; background:var(--gris); color:var(--noir); font-size:16px; line-height:1.5; min-height:100dvh; padding-bottom:calc(100px + env(safe-area-inset-bottom)); }
     a { color:var(--violet); }
     :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+    [autofocus]:focus, [autofocus]:focus-visible { outline:none; }
 
     /* ── Entête ─────────────────────────────────────────── */
     .hero { position:relative; overflow:hidden; color:#fff; text-align:center; padding:44px 16px 112px;
@@ -183,7 +184,7 @@
 </div>
 
 <dialog id="dlg-panier">
-  <h2>Ma sélection</h2>
+  <h2 tabindex="-1" autofocus>Ma sélection</h2>
   <div id="liste-panier"></div>
   <p class="total"><span id="total-nb"></span><strong id="total-prix"></strong></p>
   <button class="btn" id="btn-payer" type="button" style="width:100%">Payer</button>
@@ -193,13 +194,13 @@
 </dialog>
 
 <dialog id="dlg-commandes">
-  <h2>Mes commandes</h2>
+  <h2 tabindex="-1" autofocus>Mes commandes</h2>
   <div id="liste-commandes"><p class="note">Chargement…</p></div>
   <form method="dialog"><button class="btn btn-contour btn-petit" style="margin-top:12px">Fermer</button></form>
 </dialog>
 
 <dialog id="dlg-zoom" class="large">
-  <div class="zoom-wrap"><img id="zoom-img" alt="Aperçu de la photo de classe"></div>
+  <div class="zoom-wrap" tabindex="-1" autofocus><img id="zoom-img" alt="Aperçu de la photo de classe"></div>
   <form method="dialog" style="text-align:center;margin-top:10px"><button class="btn btn-contour btn-petit" style="background:#fff">Fermer</button></form>
 </dialog>
 
