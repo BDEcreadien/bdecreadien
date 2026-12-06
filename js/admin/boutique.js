@@ -1557,6 +1557,34 @@ async function btqaRelanceEnvoyer(btn) {
   }
 }
 
+// Détail des commandes : une ligne par article (les mêmes commandes que l'onglet « Détail commandes »)
+function btqaExportDetailCSV() {
+  const statuts = btqaRecapStatuts();
+  const cmds = _btqaCommandes.filter(c => statuts.includes(c.statut));
+  if (!cmds.length) { alert('Aucune commande à exporter'); return; }
+  const euros = c => ((c || 0) / 100).toFixed(2).replace('.', ',');
+  // Un texte qui commence par = + - @ serait lu comme une formule par Excel
+  const texte = v => { const s = String(v ?? ''); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; };
+  const rows = [['Numéro', 'Nom', 'Email', 'Date de commande', 'Statut', 'Type', 'Paiement', 'Produit', 'Design', 'Couleur', 'Taille', 'Quantité', 'Prix unitaire €', 'Total ligne €', 'Offert', 'Total commande €', 'Notes']];
+  cmds.forEach(c => {
+    const d = new Date(c.created_at);
+    const date = d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const base = [c.numero || '', texte(c.nom_acheteur), texte(c.email_acheteur), date, btqaStatutLabel(c.statut), c.type || '', c.moyen_paiement || ''];
+    const items = c.boutique_items || [];
+    if (!items.length) rows.push([...base, '', '', '', '', '', '', '', '', euros(c.total_centimes), texte(c.notes)]);
+    items.forEach((it, i) => {
+      const qte = it.quantite || 1, prix = it.est_offert ? 0 : (it.prix_unitaire_centimes || 0);
+      rows.push([...base, texte(it.produit_nom), texte(it.design_nom), it.couleur || '', it.taille || '', qte, euros(prix), euros(prix * qte), it.est_offert ? 'Oui' : '',
+        i === 0 ? euros(c.total_centimes) : '', i === 0 ? texte(c.notes) : '']);
+    });
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `detail-commandes-boutique-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+}
+
 function btqaExportCSV() {
   const rows = [['Numéro','Nom','Email','Date','Total €','Type','Statut','Paiement','Notes']];
   _btqaCommandes.forEach(c => {

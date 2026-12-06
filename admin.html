@@ -2217,6 +2217,7 @@
       <button id="btqr-sub-design" onclick="btqaSubTab('design')" style="padding:8px 20px;border:none;background:none;font-weight:600;font-size:13px;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer">Par design</button>
       <button id="btqr-sub-detail" onclick="btqaSubTab('detail')" style="padding:8px 20px;border:none;background:none;font-weight:600;font-size:13px;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer">Détail commandes</button>
       <button id="btqr-export-btn" onclick="btqaExportPDFAuto()" style="margin-left:auto;padding:7px 16px;border-radius:8px;border:1.5px solid #460186;background:white;color:#460186;font-size:12px;font-weight:700;cursor:pointer">⬇ Export PDF récap</button>
+      <button onclick="btqaExportDetailCSV()" style="margin-left:8px;padding:7px 16px;border-radius:8px;border:1.5px solid #460186;background:white;color:#460186;font-size:12px;font-weight:700;cursor:pointer">⬇ Export détail (CSV)</button>
     </div>
 
     <!-- Sous-vue Récap stock -->
@@ -11550,6 +11551,34 @@ async function btqaRelanceEnvoyer(btn) {
     alert('Erreur : ' + e.message);
     btn.disabled = false; btqaRelanceCount();
   }
+}
+
+// Détail des commandes : une ligne par article (les mêmes commandes que l'onglet « Détail commandes »)
+function btqaExportDetailCSV() {
+  const statuts = btqaRecapStatuts();
+  const cmds = _btqaCommandes.filter(c => statuts.includes(c.statut));
+  if (!cmds.length) { alert('Aucune commande à exporter'); return; }
+  const euros = c => ((c || 0) / 100).toFixed(2).replace('.', ',');
+  // Un texte qui commence par = + - @ serait lu comme une formule par Excel
+  const texte = v => { const s = String(v ?? ''); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; };
+  const rows = [['Numéro', 'Nom', 'Email', 'Date de commande', 'Statut', 'Type', 'Paiement', 'Produit', 'Design', 'Couleur', 'Taille', 'Quantité', 'Prix unitaire €', 'Total ligne €', 'Offert', 'Total commande €', 'Notes']];
+  cmds.forEach(c => {
+    const d = new Date(c.created_at);
+    const date = d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const base = [c.numero || '', texte(c.nom_acheteur), texte(c.email_acheteur), date, btqaStatutLabel(c.statut), c.type || '', c.moyen_paiement || ''];
+    const items = c.boutique_items || [];
+    if (!items.length) rows.push([...base, '', '', '', '', '', '', '', '', euros(c.total_centimes), texte(c.notes)]);
+    items.forEach((it, i) => {
+      const qte = it.quantite || 1, prix = it.est_offert ? 0 : (it.prix_unitaire_centimes || 0);
+      rows.push([...base, texte(it.produit_nom), texte(it.design_nom), it.couleur || '', it.taille || '', qte, euros(prix), euros(prix * qte), it.est_offert ? 'Oui' : '',
+        i === 0 ? euros(c.total_centimes) : '', i === 0 ? texte(c.notes) : '']);
+    });
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `detail-commandes-boutique-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
 }
 
 function btqaExportCSV() {
