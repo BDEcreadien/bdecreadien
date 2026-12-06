@@ -10715,7 +10715,7 @@ function btqaRenderRecap() {
   // ── Détail groupé par commande
   const el = document.getElementById('btqr-detail-body');
   if (!cmds.length) { el.innerHTML = '<p style="color:#aaa;text-align:center;padding:20px">Aucune commande</p>'; return; }
-  el.innerHTML = cmds.map(c => {
+  el.innerHTML = [...cmds].sort((a, b) => String(a.numero || '').localeCompare(String(b.numero || ''), 'fr', { numeric: true })).map(c => {
     const items = c.boutique_items || [];
     const itemsHtml = items.map(it => `
       <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f0e8ff;font-size:13px">
