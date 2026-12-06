@@ -184,7 +184,7 @@ function prepaAbonner() {
 }
 
 // ── Fiches de préparation PDF ────────────────────────────────────────────
-// Deux commandes par ligne, police réduite : le moins de pages possible. Seules les commandes pas encore entièrement validées.
+// Deux colonnes remplies carte par carte (mesurées), police réduite : le moins de pages possible. Seules les commandes pas encore entièrement validées.
 function btqaExportFichesPDF(btn) {
   const cmds = prepaCmds().filter(c => !prepaPret(c));
   if (!cmds.length) { alert('Aucune commande à préparer'); return; }
@@ -200,30 +200,43 @@ function btqaExportFichesPDF(btn) {
         <b style="width:20px;text-align:center;font-size:9.5px">${esc(it.taille || '')}</b>
         <b style="width:18px;text-align:right;font-size:10px">×${it.quantite || 1}</b>
       </div>`).join('');
-    return `<div style="flex:1 1 0;min-width:0;border:1px solid #b9aedb;border-radius:4px;overflow:hidden;background:#fff">
+    return `<div style="margin:0 0 2.5mm;border:1px solid #b9aedb;border-radius:4px;overflow:hidden;background:#fff">
       <div style="display:flex;gap:6px;padding:2px 5px;background:#f1ecfb;font-size:9px"><b style="color:#460186">${esc(c.numero)}</b><b>${esc(c.nom_acheteur || '—')}</b><span style="margin-left:auto;color:#777">${esc(btqaStatutLabel(c.statut))}</span></div>
       ${l}${c.notes ? `<div style="padding:2px 5px;font-size:8px;color:#92400e;background:#fffbeb;border-top:1px solid #fde68a">Note : ${esc(c.notes)}</div>` : ''}
     </div>`;
   };
-  let lignes = '';
-  for (let i = 0; i < cmds.length; i += 2) {
-    lignes += `<div class="fiche" style="display:flex;gap:2.5mm;align-items:flex-start;margin:0 0 2.5mm;font-family:Arial,sans-serif">${carte(cmds[i])}${cmds[i + 1] ? carte(cmds[i + 1]) : '<div style="flex:1 1 0"></div>'}</div>`;
-  }
+  const cartes = cmds.map(carte);
 
   const texte = btn ? btn.textContent : '';
   if (btn) { btn.textContent = '⏳ Génération…'; btn.disabled = true; }
   const fin = () => { if (btn) { btn.textContent = texte; btn.disabled = false; } };
   function doExport() {
+    // Mise en page : mesure chaque carte puis remplit deux colonnes page par page (pas de blanc entre cartes)
     const el = document.createElement('div');
-    el.style.cssText = 'width:196mm;margin:0 auto;background:white;padding:1mm 0';
-    el.innerHTML = lignes;
+    el.style.cssText = 'width:196mm;margin:0 auto;background:white;font-family:Arial,sans-serif';
+    const colW = 'width:96.75mm';
+    el.innerHTML = `<div id="_pp" style="height:100mm;width:1px;position:absolute"></div><div id="_pm" style="${colW};position:absolute;visibility:hidden">${cartes.join('')}</div>`;
     document.body.appendChild(el);
+    const mm = el.querySelector('#_pp').offsetHeight / 100;
+    const hs = [...el.querySelector('#_pm').children].map(n => n.offsetHeight);
+    const maxH = 274 * mm;
+    const pages = [];
+    let pg = null;
+    const nouvelle = () => { pg = [{ h: 0, c: [] }, { h: 0, c: [] }]; pages.push(pg); };
+    nouvelle();
+    cartes.forEach((html, i) => {
+      let col = pg[0].h <= pg[1].h ? pg[0] : pg[1];
+      if (col.h + hs[i] > maxH) col = pg[0] === col ? pg[1] : pg[0];
+      if (col.h + hs[i] > maxH) { nouvelle(); col = pg[0]; }
+      col.c.push(html); col.h += hs[i];
+    });
+    el.innerHTML = pages.map((p, k) => `<div style="height:${maxH}px;display:flex;gap:2.5mm;align-items:flex-start;overflow:hidden;${k < pages.length - 1 ? 'page-break-after:always;' : ''}">${p.map(c => `<div style="${colW}">${c.c.join('')}</div>`).join('')}</div>`).join('');
     html2pdf().set({
       margin: [13, 7, 6, 7],
       filename: `fiches-preparation-${new Date().toISOString().slice(0, 10)}.pdf`,
       html2canvas: { scale: 2.5, useCORS: true, logging: false, scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['.fiche'] },
+      pagebreak: { mode: ['css'] },
     }).from(el).toPdf().get('pdf').then(pdf => {
       const total = pdf.internal.getNumberOfPages();
       for (let i = 1; i <= total; i++) {
