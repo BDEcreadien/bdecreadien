@@ -31,6 +31,8 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - `photos-bureau.html` : « À imprimer » (vignette, exemplaires, destinataires) et « Suivi des commandes » (tableau, recherche, exports CSV, bouton « Vérifier les paiements »)
 - `_redirects` : `/calendrier` et `/calendrier-bureau` redirigés vers l'accueil (une copie restait servie par le cache)
 - SQL 078 (appliquée) : vue `photos_suivi` (qui a commandé quoi, une ligne par photo), à ouvrir dans le Table Editor de Supabase
+- SQL 079 (appliquée) : `faire_backup_hebdo` réparée (échouait chaque dimanche depuis le 27/08 : table `dispos_bureau` supprimée, tables vides donnant NULL). Ajout des tables photos. Sauvegarde faite le 06/12
+- `photos-verifier` en mode audit pour le bureau : confirme chez HelloAsso les commandes déjà payées et signale les anomalies sur `photos-bureau.html`
 - `/photos?demo=1` (bureau uniquement) : fausses photos pour voir le rendu, paiement désactivé
 - Dossier "année" (1A, 2A...) affiché "1ère année", "2ème année"... (voir `libelleAnnee` dans `photos.html`)
 

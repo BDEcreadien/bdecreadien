@@ -72,33 +72,40 @@ async function jetonHelloAsso(): Promise<string> {
   return (await res.json()).access_token
 }
 
-// Interroge HelloAsso pour les commandes encore en attente (30 derniers jours).
+// Interroge HelloAsso pour les commandes encore en attente (30 derniers jours) et les passe en payée si le paiement est autorisé.
 // HelloAsso ne renvoie la commande d'une intention de paiement que si le paiement est autorisé.
-export async function verifierPhotos(supa: any, filtre: { userId?: string; commandeId?: string } = {}) {
-  let requete = supa.from('photos_commandes').select('id, checkout_intent_id')
-    .eq('statut', 'en_attente').not('checkout_intent_id', 'is', null)
+// audit : contrôle aussi les commandes déjà payées ou remises, et signale celles que HelloAsso ne connaît pas comme payées.
+export async function verifierPhotos(supa: any, filtre: { userId?: string; commandeId?: string } = {}, options: { audit?: boolean } = {}) {
+  const statuts = options.audit ? ['en_attente', 'payee', 'remise'] : ['en_attente']
+  let requete = supa.from('photos_commandes').select('id, prenom, nom, statut, total_centimes, checkout_intent_id')
+    .in('statut', statuts).not('checkout_intent_id', 'is', null)
     .gte('created_at', new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString())
   if (filtre.userId) requete = requete.eq('user_id', filtre.userId)
   if (filtre.commandeId) requete = requete.eq('id', filtre.commandeId)
-  const { data: attente, error } = await requete.order('created_at', { ascending: false }).limit(100)
+  const { data: liste, error } = await requete.order('created_at', { ascending: false }).limit(100)
   if (error) throw error
-  const bilan = { verifiees: 0, validees: 0, erreurs: 0 }
-  if (!attente?.length) return bilan
+  const bilan = { verifiees: 0, validees: 0, erreurs: 0, confirmees: 0, anomalies: [] as any[] }
+  if (!liste?.length) return bilan
 
   const jeton = await jetonHelloAsso()
   const org = Deno.env.get('HELLOASSO_ORG_SLUG') || 'bde-creadien'
-  for (const c of attente) {
+  const echec = ['Refused', 'Canceled', 'Error', 'Abandoned', 'Refunded']
+  for (const c of liste) {
     const res = await fetch(`${HA_BASE}/v5/organizations/${org}/checkout-intents/${encodeURIComponent(c.checkout_intent_id)}`, {
       headers: { 'User-Agent': 'BDECreadien/1.0', Accept: 'application/json', Authorization: `Bearer ${jeton}` },
     }).catch(() => null)
     if (!res?.ok) { bilan.erreurs++; console.error('[photos] checkout intent', c.id, res?.status); continue }
     bilan.verifiees++
     const commande = (await res.json())?.order
-    if (!commande) continue
-    const paiements: any[] = commande.payments ?? []
-    const echec = ['Refused', 'Canceled', 'Error', 'Abandoned', 'Refunded']
-    if (paiements.length && paiements.every(p => echec.includes(p.state))) continue
-    if (await validerCommandePhotos(supa, c.id)) bilan.validees++
+    const paiements: any[] = commande?.payments ?? []
+    const paye = !!commande && !(paiements.length && paiements.every(p => echec.includes(p.state)))
+    if (c.statut === 'en_attente') {
+      if (paye && await validerCommandePhotos(supa, c.id)) bilan.validees++
+    } else if (paye) {
+      bilan.confirmees++
+    } else {
+      bilan.anomalies.push({ id: c.id, prenom: c.prenom, nom: c.nom, statut: c.statut, total_centimes: c.total_centimes })
+    }
   }
   return bilan
 }

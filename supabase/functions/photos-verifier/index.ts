@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   const corps = await req.json().catch(() => ({}))
   const commandeId = /^[0-9a-f-]{36}$/i.test(String(corps?.commande_id || '')) ? String(corps.commande_id) : undefined
   try {
-    return repondre(await verifierPhotos(supa, { userId: bureau ? undefined : u.user.id, commandeId }))
+    return repondre(await verifierPhotos(supa, { userId: bureau ? undefined : u.user.id, commandeId }, { audit: bureau }))
   } catch (e) {
     console.error('[photos-verifier]', e)
     return repondre({ error: 'Vérification impossible pour le moment' }, 502)

@@ -20,6 +20,7 @@
     header p { opacity:.85; font:600 12px 'Barlow Condensed', sans-serif; letter-spacing:4px; text-transform:uppercase; }
     .titre-section { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
     .titre-section h2 { margin-bottom:6px; }
+    .alerte { background:#fff4d6; color:#7a4b00; border-radius:12px; padding:10px 14px; margin-top:8px; font-weight:600; font-size:14px; }
     .suivi td, .tirages td { vertical-align:top; }
     .suivi { min-width:660px; } .tirages { min-width:520px; }
     .lig { display:flex; align-items:center; gap:8px; margin-bottom:4px; white-space:nowrap; }
@@ -89,6 +90,7 @@
     <section>
       <div class="titre-section"><h2>Suivi des commandes</h2><button class="btn btn-petit" id="btn-verifier" type="button">Vérifier les paiements</button></div>
       <p class="note" id="etat-paiements" role="status">Les paiements HelloAsso sont vérifiés à l'ouverture de la page.</p>
+      <p class="alerte" id="anomalies" role="alert" hidden></p>
       <div class="onglets" id="onglets" role="group" aria-label="Filtrer les commandes" style="margin-top:12px"></div>
       <input type="text" id="recherche" placeholder="Rechercher un nom, un e-mail ou une classe" aria-label="Rechercher une commande">
       <div class="defile" id="commandes" style="margin-top:10px"></div>
@@ -402,7 +404,11 @@
       const b = await r.json();
       if (!r.ok) throw new Error(b.error || 'erreur ' + r.status);
       await charger();
-      $('etat-paiements').textContent = `Vérifié à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : ${b.validees} commande${b.validees > 1 ? 's' : ''} passée${b.validees > 1 ? 's' : ''} en payée${b.erreurs ? `, ${b.erreurs} impossible(s) à vérifier` : ''}.`;
+      const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+      $('etat-paiements').textContent = `Vérifié à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : ${pl(b.confirmees ?? 0, 'commande')} déjà payée${(b.confirmees ?? 0) > 1 ? 's' : ''} confirmée${(b.confirmees ?? 0) > 1 ? 's' : ''} par HelloAsso, ${pl(b.validees, 'commande')} passée${b.validees > 1 ? 's' : ''} en payée${b.erreurs ? `, ${b.erreurs} impossible(s) à vérifier` : ''}.`;
+      const an = b.anomalies || [];
+      $('anomalies').hidden = !an.length;
+      $('anomalies').textContent = an.length ? `Attention : HelloAsso ne confirme aucun paiement pour ${an.map(x => `${x.prenom} ${x.nom} (${euros(x.total_centimes)}, ${LIBELLES[x.statut].toLowerCase()})`).join(', ')}. Vérifie dans HelloAsso avant de remettre les photos.` : '';
     } catch (e) {
       $('etat-paiements').textContent = 'Vérification impossible : ' + e.message + '. Réessaie avec le bouton.';
     } finally { bouton.disabled = false; }
