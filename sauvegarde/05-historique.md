@@ -4,6 +4,12 @@ Ordre chronologique inverse (plus récent en haut).
 
 Consulter `git log --oneline` pour l'historique commit exact.
 
+## 2026-12-06 — Boutique : préparation des commandes (tableau partagé + fiches compactes)
+
+- Onglet « Préparation » (Récap & stock) dans `admin.html` et admin v2 : une ligne par article, cochée par l'équipe, synchronisée en direct (Supabase Realtime)
+- Migration `080_boutique_preparation.sql` (appliquée) : `boutique_items.emballe_at` / `emballe_par` + table ajoutée à `supabase_realtime`
+- Code partagé dans `js/admin/boutique-prepa.js` (fiches PDF comprises : 2 commandes par ligne, sans écocup, sans les commandes déjà validées)
+
 ## 2026-11-26 — Dates de la boutique réglables, bandeau admin supprimé
 
 - Ouverture et fermeture dans admin v2 > Merchandising (`bde_parametres` : `boutique_ouverture`, `boutique_fermeture`, écriture admin). Sans date d'ouverture : fermée

@@ -404,11 +404,14 @@ function btqaSubTab(sub) {
   document.getElementById('btqr-view-recap').style.display  = sub === 'recap'  ? '' : 'none';
   document.getElementById('btqr-view-detail').style.display = sub === 'detail' ? '' : 'none';
   document.getElementById('btqr-view-design').style.display = sub === 'design' ? '' : 'none';
+  document.getElementById('btqr-view-prepa').style.display  = sub === 'prepa'  ? '' : 'none';
   const active   = 'font-weight:800;font-size:13px;color:var(--accent);border-bottom:3px solid var(--accent);margin-bottom:-2px;cursor:pointer;padding:8px 20px;border:none;background:none';
   const inactive = 'font-weight:600;font-size:13px;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;padding:8px 20px;border:none;background:none';
   document.getElementById('btqr-sub-recap').style.cssText   = sub === 'recap'  ? active : inactive;
   document.getElementById('btqr-sub-detail').style.cssText  = sub === 'detail' ? active : inactive;
   document.getElementById('btqr-sub-design').style.cssText  = sub === 'design' ? active : inactive;
+  document.getElementById('btqr-sub-prepa').style.cssText   = sub === 'prepa'  ? active : inactive;
+  if (sub === 'prepa') btqaPrepaOuvrir();
   if (sub === 'design') { try { btqaRenderDesignFournisseur(); } catch(e) { document.getElementById('btqr-design-body').innerHTML = '<p style="color:red;padding:20px">Erreur JS : ' + e.message + '</p>'; } }
 }
 function btqaRenderDesignFournisseur() {
@@ -1555,79 +1558,6 @@ async function btqaRelanceEnvoyer(btn) {
     alert('Erreur : ' + e.message);
     btn.disabled = false; btqaRelanceCount();
   }
-}
-
-// Fiches de préparation : une carte par commande avec une case à cocher par article, pour emballer sans rien oublier.
-// Commandes payées et pas encore remises, classées par numéro.
-function btqaExportFichesPDF(btn) {
-  const statuts = ['payee', 'production', 'livraison', 'confirmee'];
-  const cmds = _btqaCommandes.filter(c => statuts.includes(c.statut))
-    .sort((a, b) => String(a.numero || '').localeCompare(String(b.numero || '')));
-  if (!cmds.length) { alert('Aucune commande à préparer'); return; }
-  const esc = btqaWhoEsc;
-  const nom = (window.BDE && BDE.get('nom', '')) || 'BDE';
-  const date = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-  const caseHtml = '<span style="display:inline-block;width:13px;height:13px;border:1.6px solid #333;border-radius:3px;vertical-align:middle"></span>';
-  const fiches = cmds.map(c => {
-    const items = (c.boutique_items || []).slice().sort((a, b) => String(a.produit_nom || '').localeCompare(String(b.produit_nom || '')));
-    const nb = items.reduce((s, it) => s + (it.quantite || 1), 0);
-    const lignes = items.map(it => {
-      const detail = [it.design_nom, it.couleur].filter(Boolean).map(esc).join(' · ');
-      return `<tr>
-        <td style="width:22px;padding:6px 0 6px 10px">${caseHtml}</td>
-        <td style="padding:6px 8px;font-size:12px;font-weight:700">${esc(it.produit_nom)}${it.est_offert ? ' <span style="background:#bbf7d0;color:#166534;font-size:9px;padding:1px 6px;border-radius:8px">OFFERT</span>' : ''}</td>
-        <td style="padding:6px 8px;font-size:11px;color:#555">${detail || '—'}</td>
-        <td style="padding:6px 8px;font-size:13px;font-weight:800;text-align:center;width:46px">${esc(it.taille || '—')}</td>
-        <td style="padding:6px 12px 6px 8px;font-size:15px;font-weight:800;text-align:right;width:40px">×${it.quantite || 1}</td>
-      </tr>`;
-    }).join('');
-    return `<div class="fiche" style="border:1.5px solid #cfc4e6;border-radius:8px;margin:0 0 5mm;overflow:hidden;font-family:Arial,sans-serif;background:white">
-      <div style="display:flex;align-items:center;gap:10px;padding:7px 10px;background:#f5f0ff;border-bottom:1px solid #cfc4e6">
-        <b style="font-size:14px;color:#460186">${esc(c.numero)}</b>
-        <b style="font-size:12px">${esc(c.nom_acheteur || '—')}</b>
-        <span style="font-size:10px;color:#777">${esc(c.email_acheteur || '')}</span>
-        <span style="margin-left:auto;font-size:10px;color:#777">${nb} article${nb > 1 ? 's' : ''} · ${esc(btqaStatutLabel(c.statut))}</span>
-        <span style="font-size:11px;font-weight:700">${caseHtml} Emballé</span>
-      </div>
-      <table style="width:100%;border-collapse:collapse"><tbody>${lignes || '<tr><td style="padding:8px 10px;color:#999;font-size:11px">Aucun article</td></tr>'}</tbody></table>
-      ${c.notes ? `<div style="padding:5px 10px 7px;font-size:10px;color:#92400e;background:#fffbeb;border-top:1px solid #fde68a">Note : ${esc(c.notes)}</div>` : ''}
-    </div>`;
-  }).join('');
-
-  const texte = btn ? btn.textContent : '';
-  if (btn) { btn.textContent = '⏳ Génération…'; btn.disabled = true; }
-  const fin = () => { if (btn) { btn.textContent = texte; btn.disabled = false; } };
-  function doExport() {
-    const el = document.createElement('div');
-    el.style.cssText = 'width:190mm;margin:0 auto;background:white;padding:2mm 6mm 6mm';
-    el.innerHTML = fiches;
-    document.body.appendChild(el);
-    html2pdf().set({
-      margin: [14, 5, 8, 5],
-      filename: `fiches-preparation-${new Date().toISOString().slice(0, 10)}.pdf`,
-      html2canvas: { scale: 3, useCORS: true, logging: false, scrollX: 0, scrollY: 0 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['.fiche'] },
-    }).from(el).toPdf().get('pdf').then(pdf => {
-      const total = pdf.internal.getNumberOfPages();
-      for (let i = 1; i <= total; i++) {
-        pdf.setPage(i);
-        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.setTextColor(70, 1, 134);
-        pdf.text(`${nom} - Fiches de préparation`, 5, 8);
-        pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.setTextColor(150, 150, 150);
-        pdf.text(`Généré le ${date} · ${cmds.length} commande${cmds.length > 1 ? 's' : ''}`, 5, 12.5);
-        pdf.setFontSize(9); pdf.setTextColor(100, 100, 100);
-        pdf.text(`${i} / ${total}`, 205, 8, { align: 'right' });
-        pdf.setDrawColor(200, 190, 230); pdf.setLineWidth(0.3); pdf.line(5, 13.5, 205, 13.5);
-      }
-    }).save().then(() => { document.body.removeChild(el); fin(); }).catch(e => { el.remove(); fin(); alert('Erreur : ' + e.message); });
-  }
-  if (window.html2pdf) { doExport(); return; }
-  const s = document.createElement('script');
-  s.src = '/html2pdf.bundle.min.js';
-  s.onload = doExport;
-  s.onerror = () => { fin(); alert('Impossible de charger le générateur de PDF.'); };
-  document.head.appendChild(s);
 }
 
 function btqaExportCSV() {
