@@ -31,19 +31,23 @@ const PREPA_CSS = `<style id="prepa-css">
   .prepa-prog i b{display:block;height:100%;background:#16a34a;border-radius:8px;transition:width .3s}
   .prepa-live{font-size:12px;font-weight:700;color:#16a34a;white-space:nowrap}
   .prepa-live.off{color:#d97706}
-  .prepa-wrap{overflow-x:auto;border:1px solid #e0d8f0;border-radius:12px;background:#fff}
+  .prepa-wrap{overflow:auto;max-height:70vh;border:1px solid #d9d4e6;border-radius:10px;background:#fff}
+  .prepa-res{display:grid;grid-template-columns:auto auto;justify-content:start;border:1px solid #d9d4e6;border-radius:10px;overflow:hidden;margin-bottom:12px;font-size:13px;background:#fff}
+  .prepa-res b,.prepa-res span{padding:7px 14px;border-bottom:1px solid #eee9f6}
+  .prepa-res b{background:#f5f0ff;border-right:1px solid #eee9f6}
+  .prepa-res b:nth-last-child(2),.prepa-res span:last-child{border-bottom:0}
   .prepa-t{width:100%;border-collapse:collapse;font-size:13px}
-  .prepa-t th{position:sticky;top:0;background:#f5f0ff;text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--pa);z-index:1;white-space:nowrap}
-  .prepa-t td{padding:6px 10px;border-top:1px solid #f0ebf8;vertical-align:middle}
+  .prepa-t th{position:sticky;top:0;background:#f5f0ff;text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#6b5b8f;z-index:1;white-space:nowrap;border-bottom:1px solid #d9d4e6;border-right:1px solid #eee9f6}
+  .prepa-t td{padding:5px 10px;border-bottom:1px solid #eee9f6;border-right:1px solid #f3f0f9;vertical-align:middle}
   .prepa-t tr.debut td{border-top:2px solid #d9cff0}
-  .prepa-t tr{cursor:pointer}
   .prepa-t tr:hover td{background:#faf8ff}
-  .prepa-t tr.ok td{background:#f0fdf4;color:#6b7c70}
-  .prepa-t tr.ok .prepa-art{text-decoration:line-through}
-  .prepa-t input[type=checkbox]{width:18px;height:18px;accent-color:#16a34a;cursor:pointer}
+  .prepa-t td.prepa-n{width:38px;text-align:right;color:#a79fbd;font-size:11px;background:#faf8ff}
+  .prepa-t tr.ok .prepa-art{color:#6b7c70}
+  .prepa-st{appearance:none;-webkit-appearance:none;border:0;border-radius:7px;padding:4px 22px 4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;background:#ece9f3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23777' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 7px center;color:#555}
+  .prepa-st.ok{background-color:#dcfce7;color:#15803d}
   .prepa-num{font-weight:800;color:var(--pa);white-space:nowrap}
   .prepa-tout{margin-left:8px;font-size:11px;font-weight:700;border:1px solid #d9cff0;background:#fff;color:var(--pa);border-radius:8px;padding:2px 8px;cursor:pointer}
-  .prepa-qte{font-weight:800;text-align:center}
+  .prepa-qte{font-weight:800;text-align:right}
   .prepa-qui{font-size:11px;color:#8a8a8a;white-space:nowrap}
   .prepa-vide{padding:30px;text-align:center;color:#999}
 </style>`;
@@ -56,6 +60,7 @@ async function btqaPrepaOuvrir() {
     box.dataset.init = '1';
     const statuts = PREPA_STATUTS.map(s => `<option value="${s}">${btqaStatutLabel(s)}</option>`).join('');
     box.innerHTML = `
+      <div class="prepa-res"><b>Articles validés</b><span id="prepa-art">0 / 0</span><b>Commandes prêtes</b><span id="prepa-cmd">0 / 0</span></div>
       <div class="prepa-prog"><span id="prepa-compte"></span><i><b id="prepa-barre" style="width:0"></b></i><span class="prepa-live off" id="prepa-live">○ Connexion…</span></div>
       <div class="prepa-tools">
         <input id="prepa-q" type="search" placeholder="Rechercher un numéro, un nom…" oninput="PREPA_FILTRE.q=this.value;btqaPrepaTableau()">
@@ -85,9 +90,10 @@ function btqaPrepaTableau() {
     return;
   }
   const esc = btqaWhoEsc;
+  let n = 0;
   const lignes = vues.map(c => prepaItems(c).map((it, k) => `
-    <tr class="${k === 0 ? 'debut' : ''}${prepaFait(it) ? ' ok' : ''}" data-id="${it.id}" data-cmd="${c.id}" onclick="btqaPrepaBascule('${it.id}')">
-      <td><input type="checkbox" ${prepaFait(it) ? 'checked' : ''} onclick="event.stopPropagation();btqaPrepaBascule('${it.id}')"></td>
+    <tr class="${k === 0 ? 'debut' : ''}${prepaFait(it) ? ' ok' : ''}" data-id="${it.id}" data-cmd="${c.id}" >
+      <td class="prepa-n">${++n}</td>
       <td>${k === 0 ? `<span class="prepa-num">${esc(c.numero)}</span><button class="prepa-tout" onclick="event.stopPropagation();btqaPrepaTout('${c.id}')" title="Cocher tous les articles de la commande">tout</button>` : ''}</td>
       <td>${k === 0 ? esc(c.nom_acheteur || '—') : ''}</td>
       <td class="prepa-art"><b>${esc(it.produit_nom)}</b></td>
@@ -95,9 +101,10 @@ function btqaPrepaTableau() {
       <td>${esc(it.couleur || '')}</td>
       <td><b>${esc(it.taille || '')}</b></td>
       <td class="prepa-qte">${it.quantite || 1}</td>
+      <td><select class="prepa-st${prepaFait(it) ? ' ok' : ''}" onchange="btqaPrepaStatut('${it.id}',this.value==='ok')"><option value="">À emballer</option><option value="ok"${prepaFait(it) ? ' selected' : ''}>Validé</option></select></td>
       <td class="prepa-qui">${prepaQui(it)}</td>
     </tr>`).join('')).join('');
-  zone.innerHTML = `<table class="prepa-t"><thead><tr><th style="width:34px"></th><th>Commande</th><th>Nom</th><th>Article</th><th>Design</th><th>Couleur</th><th>Taille</th><th>Qté</th><th>Validé</th></tr></thead><tbody>${lignes}</tbody></table>`;
+  zone.innerHTML = `<table class="prepa-t"><thead><tr><th></th><th>Commande</th><th>Nom</th><th>Article</th><th>Design</th><th>Couleur</th><th>Taille</th><th>Qté</th><th>Statut</th><th>Validé par</th></tr></thead><tbody>${lignes}</tbody></table>`;
   prepaCompte();
 }
 
@@ -109,6 +116,9 @@ function prepaQui(it) {
 
 function prepaCompte() {
   const toutes = prepaCmds(), pretes = toutes.filter(prepaPret).length;
+  const arts = toutes.flatMap(prepaItems), a = document.getElementById('prepa-art'), cm = document.getElementById('prepa-cmd');
+  if (a) a.textContent = `${arts.filter(prepaFait).length} / ${arts.length}`;
+  if (cm) cm.textContent = `${pretes} / ${toutes.length}`;
   const t = document.getElementById('prepa-compte'), b = document.getElementById('prepa-barre');
   if (t) t.textContent = `${pretes} / ${toutes.length} commandes prêtes`;
   if (b) b.style.width = (toutes.length ? Math.round(pretes / toutes.length * 100) : 0) + '%';
@@ -119,8 +129,9 @@ function prepaPatch(it) {
   const tr = document.querySelector(`#prepa-table tr[data-id="${it.id}"]`);
   if (tr) {
     tr.classList.toggle('ok', prepaFait(it));
-    tr.querySelector('input[type=checkbox]').checked = prepaFait(it);
-    tr.querySelector('.prepa-qui').textContent = '';
+    const sel = tr.querySelector('.prepa-st');
+    sel.value = prepaFait(it) ? 'ok' : '';
+    sel.classList.toggle('ok', prepaFait(it));
     tr.querySelector('.prepa-qui').innerHTML = prepaQui(it);
   }
   prepaCompte();
@@ -138,6 +149,7 @@ async function prepaEcrire(items, fait) {
     if (typeof showToast === 'function') showToast('Enregistrement impossible : ' + error.message, 'error');
   }
 }
+function btqaPrepaStatut(id, fait) { const it = prepaTrouver(id); if (it && prepaFait(it) !== fait) prepaEcrire([it], fait); }
 function btqaPrepaBascule(id) { const it = prepaTrouver(id); if (it) prepaEcrire([it], !prepaFait(it)); }
 function btqaPrepaTout(cmdId) {
   const c = _btqaCommandes.find(x => x.id === cmdId);
