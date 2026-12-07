@@ -5,6 +5,7 @@
    Colonnes boutique_items.emballe_at / emballe_par : migration 080. */
 
 const PREPA_STATUTS = ['payee', 'production', 'livraison', 'confirmee'];
+const PREPA_SEUIL_CENTIMES = 5300; // au-delà, les lignes de la commande sont grisées
 const PREPA_FILTRE = { q: '', statut: '', etat: 'afaire' };
 let _prepaCanal = null, _prepaNom = '', _prepaVu = false;
 
@@ -49,6 +50,9 @@ const PREPA_CSS = `<style id="prepa-css">
   .prepa-tout{margin-left:8px;font-size:11px;font-weight:700;border:1px solid #d9cff0;background:#fff;color:var(--pa);border-radius:8px;padding:2px 8px;cursor:pointer}
   .prepa-qte{font-weight:800;text-align:right}
   .prepa-qui{font-size:11px;color:#8a8a8a;white-space:nowrap}
+  .prepa-t tbody tr.gros td{background:#dfe1e6}
+  .prepa-carte{text-align:center;width:60px}
+  .prepa-carte input{width:18px;height:18px;accent-color:#16a34a;cursor:pointer;vertical-align:middle}
   .prepa-vide{padding:30px;text-align:center;color:#999}
 </style>`;
 
@@ -92,7 +96,7 @@ function btqaPrepaTableau() {
   const esc = btqaWhoEsc;
   let n = 0;
   const lignes = vues.map(c => prepaItems(c).map((it, k) => `
-    <tr class="${k === 0 ? 'debut' : ''}${prepaFait(it) ? ' ok' : ''}" data-id="${it.id}" data-cmd="${c.id}" >
+    <tr class="${k === 0 ? 'debut' : ''}${prepaFait(it) ? ' ok' : ''}${c.total_centimes > PREPA_SEUIL_CENTIMES ? ' gros' : ''}" data-id="${it.id}" data-cmd="${c.id}" >
       <td class="prepa-n">${++n}</td>
       <td>${k === 0 ? `<span class="prepa-num">${esc(c.numero)}</span><button class="prepa-tout" onclick="event.stopPropagation();btqaPrepaTout('${c.id}')" title="Cocher tous les articles de la commande">tout</button>` : ''}</td>
       <td>${k === 0 ? esc(c.nom_acheteur || '—') : ''}</td>
@@ -101,10 +105,11 @@ function btqaPrepaTableau() {
       <td>${esc(it.couleur || '')}</td>
       <td><b>${esc(it.taille || '')}</b></td>
       <td class="prepa-qte">${it.quantite || 1}</td>
+      <td class="prepa-carte">${k === 0 ? `<input type="checkbox" aria-label="Carte" data-carte="${c.id}" ${c.carte_at ? 'checked' : ''} title="${prepaCarteQui(c)}" onchange="btqaPrepaCarte('${c.id}', this.checked)">` : ''}</td>
       <td><select class="prepa-st${prepaFait(it) ? ' ok' : ''}" onchange="btqaPrepaStatut('${it.id}',this.value==='ok')"><option value="">À emballer</option><option value="ok"${prepaFait(it) ? ' selected' : ''}>Validé</option></select></td>
       <td class="prepa-qui">${prepaQui(it)}</td>
     </tr>`).join('')).join('');
-  zone.innerHTML = `<table class="prepa-t"><thead><tr><th></th><th>Commande</th><th>Nom</th><th>Article</th><th>Design</th><th>Couleur</th><th>Taille</th><th>Qté</th><th>Statut</th><th>Validé par</th></tr></thead><tbody>${lignes}</tbody></table>`;
+  zone.innerHTML = `<table class="prepa-t"><thead><tr><th></th><th>Commande</th><th>Nom</th><th>Article</th><th>Design</th><th>Couleur</th><th>Taille</th><th>Qté</th><th>Carte</th><th>Statut</th><th>Validé par</th></tr></thead><tbody>${lignes}</tbody></table>`;
   prepaCompte();
 }
 
@@ -158,9 +163,38 @@ function btqaPrepaTout(cmdId) {
   prepaEcrire(l.filter(it => prepaFait(it) !== fait), fait);
 }
 
+// ── Case « Carte » (une par commande) ────────────────────────────────────
+function prepaCarteQui(c) {
+  if (!c.carte_at) return '';
+  return btqaWhoEsc(c.carte_par || '') + ' · ' + new Date(c.carte_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+function prepaCartePatch(c) {
+  const box = document.querySelector(`#prepa-table input[data-carte="${c.id}"]`);
+  if (!box) return;
+  box.checked = !!c.carte_at;
+  box.title = c.carte_at ? `${c.carte_par || ''} · ${new Date(c.carte_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '';
+}
+function prepaCarteRecue(n) {
+  const c = _btqaCommandes.find(x => x.id === n.id);
+  if (!c || (c.carte_at || null) === (n.carte_at || null)) return;
+  c.carte_at = n.carte_at; c.carte_par = n.carte_par; prepaCartePatch(c);
+}
+async function btqaPrepaCarte(cmdId, coche) {
+  const c = _btqaCommandes.find(x => x.id === cmdId);
+  if (!c) return;
+  const avant = [c.carte_at, c.carte_par];
+  c.carte_at = coche ? new Date().toISOString() : null; c.carte_par = coche ? _prepaNom : null; prepaCartePatch(c);
+  const { error } = await Auth.sb.from('boutique_commandes').update({ carte_at: c.carte_at, carte_par: c.carte_par }).eq('id', cmdId);
+  if (error) {
+    [c.carte_at, c.carte_par] = avant; prepaCartePatch(c);
+    if (typeof showToast === 'function') showToast('Enregistrement impossible : ' + error.message, 'error');
+  }
+}
+
 // ── Synchronisation entre membres ────────────────────────────────────────
 async function prepaSynchro() {
   if (!document.getElementById('prepa-table')) return;
+  Auth.sb.from('boutique_commandes').select('id,carte_at,carte_par').range(0, 4999).then(({ data }) => (data || []).forEach(prepaCarteRecue));
   const { data } = await Auth.sb.from('boutique_items').select('id,emballe_at,emballe_par').range(0, 4999);
   (data || []).forEach(n => {
     const it = prepaTrouver(n.id);
@@ -175,6 +209,7 @@ function prepaAbonner() {
       if (!it || (it.emballe_at || null) === (n.emballe_at || null)) return;
       it.emballe_at = n.emballe_at; it.emballe_par = n.emballe_par; prepaPatch(it);
     })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'boutique_commandes' }, p => prepaCarteRecue(p.new))
     .subscribe(statut => {
       const live = document.getElementById('prepa-live');
       const ok = statut === 'SUBSCRIBED';
