@@ -25,7 +25,7 @@ function qrInjecterCss() {
   if (document.getElementById('qr-css')) return;
   document.head.insertAdjacentHTML('beforeend', `<style id="qr-css">
     #step-qr{max-width:860px!important}
-    .qr-new{display:grid;grid-template-columns:1fr 2fr auto;gap:10px;align-items:end}
+    .qr-new{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;gap:10px;align-items:end}
     .qr-new label,.qr-champ label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;margin-bottom:4px}
     .qr-zone-in{width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box}
     .qr-card{display:flex;gap:18px;align-items:flex-start}
@@ -67,7 +67,8 @@ function qrRendre() {
           <input class="qr-zone-in" value="${qrEsc(c.nom)}" id="qr-nom-${c.id}" aria-label="Nom">
           <span class="qr-stat">${c.scans} scan${c.scans > 1 ? 's' : ''}${c.dernier_scan ? ' · dernier ' + new Date(c.dernier_scan).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span>
         </div>
-        <div class="qr-url">QR imprimé : <b>${qrEsc(qrUrl(c).replace('https://', ''))}</b> <button class="qr-btn" onclick="qrCopier('${c.id}')">Copier</button></div>
+        <div class="qr-champ"><label>Lien du QR (ne le change pas une fois imprimé)</label>
+          <div class="qr-url"><span>bdecreadien.fr/qr/</span><input class="qr-zone-in" id="qr-slug-${c.id}" value="${qrEsc(c.slug)}" style="flex:1;min-width:0;padding:5px 8px;font-weight:700;color:#460186"> <button class="qr-btn" onclick="qrCopier('${c.id}')">Copier</button></div></div>
         <div class="qr-champ"><label>Destination (modifiable à tout moment)</label>
           <input class="qr-zone-in" type="url" id="qr-dest-${c.id}" value="${qrEsc(c.destination)}" placeholder="https://..."></div>
         <label class="qr-logo"><input type="checkbox" ${c.logo ? 'checked' : ''} onchange="qrLogoChange('${c.id}', this.checked)"> Logo au centre</label>
@@ -84,6 +85,7 @@ function qrRendre() {
       <h3>Nouveau QR code</h3>
       <div class="qr-new">
         <div><label>Nom</label><input class="qr-zone-in" id="qr-new-nom" placeholder="Affiche Gala, flyer rentrée…"></div>
+        <div><label>Lien : bdecreadien.fr/qr/…</label><input class="qr-zone-in" id="qr-new-slug" placeholder="gala (vide = automatique)"></div>
         <div><label>Destination</label><input class="qr-zone-in" type="url" id="qr-new-dest" placeholder="https://..."></div>
         <button class="qr-btn plein" style="padding:10px 18px" onclick="qrCreer()">Créer</button>
       </div>
@@ -97,6 +99,8 @@ function qrSlugAleatoire() {
   const a = 'abcdefghjkmnpqrstuvwxyz23456789';
   return Array.from(crypto.getRandomValues(new Uint8Array(6)), n => a[n % a.length]).join('');
 }
+const qrSlugNet = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const qrErr = e => /duplicate|unique/i.test(e.message) ? 'Ce lien est déjà utilisé par un autre QR code' : 'Erreur : ' + e.message;
 const qrUrlValide = u => /^https?:\/\/\S+$/i.test(u);
 
 async function qrCreer() {
@@ -104,8 +108,10 @@ async function qrCreer() {
   const dest = document.getElementById('qr-new-dest').value.trim();
   if (!nom) return qrToast('Donne un nom au QR code', 'error');
   if (!qrUrlValide(dest)) return qrToast('La destination doit commencer par https://', 'error');
-  const { error } = await Auth.sb.from('qr_codes').insert({ slug: qrSlugAleatoire(), nom, destination: dest, logo: document.getElementById('qr-new-logo').checked });
-  if (error) return qrToast('Erreur : ' + error.message, 'error');
+  const slug = qrSlugNet(document.getElementById('qr-new-slug').value) || qrSlugAleatoire();
+  if (slug.length < 2) return qrToast('Le lien doit faire au moins 2 caractères', 'error');
+  const { error } = await Auth.sb.from('qr_codes').insert({ slug, nom, destination: dest, logo: document.getElementById('qr-new-logo').checked });
+  if (error) return qrToast(qrErr(error), 'error');
   qrToast('QR code créé', 'success');
   qrCharger();
 }
@@ -115,10 +121,15 @@ async function qrSauver(id) {
   const dest = document.getElementById('qr-dest-' + id).value.trim();
   if (!nom) return qrToast('Le nom ne peut pas être vide', 'error');
   if (!qrUrlValide(dest)) return qrToast('La destination doit commencer par https://', 'error');
-  const { error } = await Auth.sb.from('qr_codes').update({ nom, destination: dest }).eq('id', id);
-  if (error) return qrToast('Erreur : ' + error.message, 'error');
-  const c = _qrCodes.find(x => x.id === id); if (c) { c.nom = nom; c.destination = dest; }
-  qrToast('Enregistré, le QR imprimé suit la nouvelle destination', 'success');
+  const c = _qrCodes.find(x => x.id === id);
+  const slug = qrSlugNet(document.getElementById('qr-slug-' + id).value);
+  if (slug.length < 2) return qrToast('Le lien doit faire au moins 2 caractères', 'error');
+  if (c && slug !== c.slug && !confirm(`Changer le lien en /qr/${slug} ?\nUn QR déjà imprimé avec l'ancien lien ne fonctionnera plus.`)) return;
+  const { error } = await Auth.sb.from('qr_codes').update({ nom, destination: dest, slug }).eq('id', id);
+  if (error) return qrToast(qrErr(error), 'error');
+  if (c) { c.nom = nom; c.destination = dest; c.slug = slug; }
+  qrToast('Enregistré', 'success');
+  qrRendre();
 }
 
 async function qrLogoChange(id, logo) {
