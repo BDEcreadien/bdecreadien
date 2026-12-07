@@ -199,18 +199,19 @@ function btqaExportFichesPDF(btn) {
       <div style="display:flex;align-items:center;gap:5px;padding:${d.pv}px 5px;border-top:1px solid #e6e0f2;font-size:${px(8.5)};line-height:1.2">
         ${box}<b style="flex:1;min-width:0">${esc(it.produit_nom)}</b>
         <span style="color:#555">${[it.design_nom, it.couleur].filter(Boolean).map(esc).join(' · ')}</span>
-        <b style="width:20px;text-align:center;font-size:${px(9.5)}">${esc(it.taille || '')}</b>
-        <b style="width:18px;text-align:right;font-size:${px(10)}">×${it.quantite || 1}</b>
+        <b style="width:${px(20)};text-align:center;font-size:${px(9.5)}">${esc(it.taille || '')}</b>
+        <b style="width:${px(18)};text-align:right;font-size:${px(10)}">×${it.quantite || 1}</b>
       </div>`).join('');
     return `<div style="margin:0 0 ${d.gap}mm;border:1px solid #b9aedb;border-radius:4px;overflow:hidden;background:#fff">
       <div style="display:flex;gap:6px;padding:${d.pv}px 5px;background:#f1ecfb;font-size:${px(9)};line-height:1.2"><b style="color:#460186">${esc(c.numero)}</b><b>${esc(c.nom_acheteur || '—')}</b><span style="margin-left:auto;color:#777">${esc(btqaStatutLabel(c.statut))}</span></div>
       ${l}${c.notes ? `<div style="padding:${d.pv}px 5px;font-size:${px(8)};color:#92400e;background:#fffbeb;border-top:1px solid #fde68a">Note : ${esc(c.notes)}</div>` : ''}
     </div>`;
   };
-  // De la plus aérée à la plus serrée : on resserre seulement ce qu'il faut pour tomber sur un nombre pair de pages
+  // De la plus grande à la normale : on agrandit autant que possible sans dépasser le nombre pair de pages
+  const NORMALE = { pv: 2, gap: 2.5, f: 1 };
   const DENSITES = [
-    { pv: 2, gap: 2.5, f: 1 }, { pv: 1.4, gap: 1.8, f: 1 }, { pv: 1, gap: 1.4, f: 1 },
-    { pv: 1, gap: 1.3, f: 0.96 }, { pv: 0.8, gap: 1.2, f: 0.92 }, { pv: 0.6, gap: 1.1, f: 0.88 }, { pv: 0.5, gap: 1, f: 0.85 },
+    { pv: 4, gap: 3.2, f: 1.24 }, { pv: 3.5, gap: 3, f: 1.2 }, { pv: 3.2, gap: 3, f: 1.16 },
+    { pv: 3, gap: 2.8, f: 1.12 }, { pv: 2.8, gap: 2.6, f: 1.08 }, { pv: 2.5, gap: 2.5, f: 1.04 },
   ];
 
   const texte = btn ? btn.textContent : '';
@@ -242,14 +243,11 @@ function btqaExportFichesPDF(btn) {
       });
       return pages;
     };
-    let pages = repartir(DENSITES[0]);
-    // nombre impair : on vise la page paire en dessous (recto verso)
-    const cible = pages.length - (pages.length % 2);
-    if (cible && cible < pages.length) {
-      for (const d of DENSITES.slice(1)) {
-        const essai = repartir(d);
-        if (essai.length <= cible) { pages = essai; break; }
-      }
+    let pages = repartir(NORMALE);
+    const cible = pages.length + (pages.length % 2); // pair (recto verso), jamais plus serré que la normale
+    for (const d of DENSITES) {
+      const essai = repartir(d);
+      if (essai.length <= cible) { pages = essai; break; }
     }
     el.innerHTML = pages.map(p => `<div style="height:${maxH}px;width:196mm;display:flex;gap:2.5mm;align-items:flex-start;background:#fff;font-family:Arial,sans-serif">${p.map(c => `<div style="${colW}">${c.c.join('')}</div>`).join('')}</div>`).join('');
     const options = {
