@@ -191,21 +191,27 @@ function btqaExportFichesPDF(btn) {
   const esc = btqaWhoEsc;
   const nom = (window.BDE && BDE.get('nom', '')) || 'BDE';
   const date = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-  const box = '<span style="display:inline-block;width:9px;height:9px;border:1.3px solid #333;border-radius:2px;flex:0 0 auto"></span>';
-  const carte = c => {
+  // d = densité : pv = marge verticale des lignes (px), gap = espace entre cartes (mm), f = échelle du texte
+  const carte = (c, d) => {
+    const px = v => +(v * d.f).toFixed(2) + 'px';
+    const box = `<span style="display:inline-block;width:${px(9)};height:${px(9)};border:1.3px solid #333;border-radius:2px;flex:0 0 auto"></span>`;
     const l = prepaItems(c).map(it => `
-      <div style="display:flex;align-items:center;gap:5px;padding:2px 5px;border-top:1px solid #e6e0f2;font-size:8.5px">
+      <div style="display:flex;align-items:center;gap:5px;padding:${d.pv}px 5px;border-top:1px solid #e6e0f2;font-size:${px(8.5)};line-height:1.2">
         ${box}<b style="flex:1;min-width:0">${esc(it.produit_nom)}</b>
         <span style="color:#555">${[it.design_nom, it.couleur].filter(Boolean).map(esc).join(' · ')}</span>
-        <b style="width:20px;text-align:center;font-size:9.5px">${esc(it.taille || '')}</b>
-        <b style="width:18px;text-align:right;font-size:10px">×${it.quantite || 1}</b>
+        <b style="width:20px;text-align:center;font-size:${px(9.5)}">${esc(it.taille || '')}</b>
+        <b style="width:18px;text-align:right;font-size:${px(10)}">×${it.quantite || 1}</b>
       </div>`).join('');
-    return `<div style="margin:0 0 2.5mm;border:1px solid #b9aedb;border-radius:4px;overflow:hidden;background:#fff">
-      <div style="display:flex;gap:6px;padding:2px 5px;background:#f1ecfb;font-size:9px"><b style="color:#460186">${esc(c.numero)}</b><b>${esc(c.nom_acheteur || '—')}</b><span style="margin-left:auto;color:#777">${esc(btqaStatutLabel(c.statut))}</span></div>
-      ${l}${c.notes ? `<div style="padding:2px 5px;font-size:8px;color:#92400e;background:#fffbeb;border-top:1px solid #fde68a">Note : ${esc(c.notes)}</div>` : ''}
+    return `<div style="margin:0 0 ${d.gap}mm;border:1px solid #b9aedb;border-radius:4px;overflow:hidden;background:#fff">
+      <div style="display:flex;gap:6px;padding:${d.pv}px 5px;background:#f1ecfb;font-size:${px(9)};line-height:1.2"><b style="color:#460186">${esc(c.numero)}</b><b>${esc(c.nom_acheteur || '—')}</b><span style="margin-left:auto;color:#777">${esc(btqaStatutLabel(c.statut))}</span></div>
+      ${l}${c.notes ? `<div style="padding:${d.pv}px 5px;font-size:${px(8)};color:#92400e;background:#fffbeb;border-top:1px solid #fde68a">Note : ${esc(c.notes)}</div>` : ''}
     </div>`;
   };
-  const cartes = cmds.map(carte);
+  // De la plus aérée à la plus serrée : on resserre seulement ce qu'il faut pour tomber sur un nombre pair de pages
+  const DENSITES = [
+    { pv: 2, gap: 2.5, f: 1 }, { pv: 1.4, gap: 1.8, f: 1 }, { pv: 1, gap: 1.4, f: 1 },
+    { pv: 1, gap: 1.3, f: 0.96 }, { pv: 0.8, gap: 1.2, f: 0.92 }, { pv: 0.6, gap: 1.1, f: 0.88 }, { pv: 0.5, gap: 1, f: 0.85 },
+  ];
 
   const texte = btn ? btn.textContent : '';
   if (btn) { btn.textContent = '⏳ Génération…'; btn.disabled = true; }
@@ -215,22 +221,36 @@ function btqaExportFichesPDF(btn) {
     const el = document.createElement('div');
     el.style.cssText = 'width:196mm;margin:0 auto;background:white;font-family:Arial,sans-serif';
     const colW = 'width:96.75mm';
-    el.innerHTML = `<div id="_pp" style="height:100mm;width:1px;position:absolute"></div><div id="_pm" style="${colW};position:absolute;visibility:hidden">${cartes.join('')}</div>`;
+    el.innerHTML = `<div id="_pp" style="height:100mm;width:1px;position:absolute"></div><div id="_pm" style="${colW};position:absolute;visibility:hidden"></div>`;
     document.body.appendChild(el);
     const mm = el.querySelector('#_pp').offsetHeight / 100;
-    // hauteur réelle de chaque carte, espace du dessous compris (sinon le bas des pages est tronqué)
-    const hs = [...el.querySelector('#_pm').children].map(n => n.getBoundingClientRect().height + parseFloat(getComputedStyle(n).marginBottom));
     const maxH = 270 * mm;
-    const pages = [];
-    let pg = null;
-    const nouvelle = () => { pg = [{ h: 0, c: [] }, { h: 0, c: [] }]; pages.push(pg); };
-    nouvelle();
-    cartes.forEach((html, i) => {
-      let col = pg[0].h <= pg[1].h ? pg[0] : pg[1];
-      if (col.h + hs[i] > maxH) col = pg[0] === col ? pg[1] : pg[0];
-      if (col.h + hs[i] > maxH) { nouvelle(); col = pg[0]; }
-      col.c.push(html); col.h += hs[i];
-    });
+    const repartir = d => {
+      const cartes = cmds.map(c => carte(c, d)), zone = el.querySelector('#_pm');
+      zone.innerHTML = cartes.join('');
+      // hauteur réelle de chaque carte, espace du dessous compris (sinon le bas des pages est tronqué)
+      const hs = [...zone.children].map(n => n.getBoundingClientRect().height + parseFloat(getComputedStyle(n).marginBottom));
+      const pages = [];
+      let pg = null;
+      const nouvelle = () => { pg = [{ h: 0, c: [] }, { h: 0, c: [] }]; pages.push(pg); };
+      nouvelle();
+      cartes.forEach((html, i) => {
+        let col = pg[0].h <= pg[1].h ? pg[0] : pg[1];
+        if (col.h + hs[i] > maxH) col = pg[0] === col ? pg[1] : pg[0];
+        if (col.h + hs[i] > maxH) { nouvelle(); col = pg[0]; }
+        col.c.push(html); col.h += hs[i];
+      });
+      return pages;
+    };
+    let pages = repartir(DENSITES[0]);
+    // nombre impair : on vise la page paire en dessous (recto verso)
+    const cible = pages.length - (pages.length % 2);
+    if (cible && cible < pages.length) {
+      for (const d of DENSITES.slice(1)) {
+        const essai = repartir(d);
+        if (essai.length <= cible) { pages = essai; break; }
+      }
+    }
     el.innerHTML = pages.map(p => `<div style="height:${maxH}px;width:196mm;display:flex;gap:2.5mm;align-items:flex-start;background:#fff;font-family:Arial,sans-serif">${p.map(c => `<div style="${colW}">${c.c.join('')}</div>`).join('')}</div>`).join('');
     const options = {
       margin: [13, 7, 6, 7],
