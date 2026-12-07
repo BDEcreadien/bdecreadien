@@ -41,6 +41,8 @@ function qrInjecterCss() {
     .qr-btn{border:1.5px solid #d9cff0;background:#fff;color:#460186;border-radius:9px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
     .qr-btn.plein{background:linear-gradient(90deg,#460186,#fb6d4e);color:#fff;border:0}
     .qr-btn.danger{color:#dc2626;border-color:#fecaca}
+    .qr-logo{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;width:fit-content}
+    .qr-logo input{width:16px;height:16px;accent-color:#460186}
     .qr-actions{display:flex;gap:8px;flex-wrap:wrap}
     .qr-vide{text-align:center;color:#999;padding:24px}
     @media(max-width:640px){.qr-new{grid-template-columns:1fr}.qr-card{flex-direction:column;align-items:center}.qr-body{width:100%}}
@@ -68,11 +70,12 @@ function qrRendre() {
         <div class="qr-url">QR imprimé : <b>${qrEsc(qrUrl(c).replace('https://', ''))}</b> <button class="qr-btn" onclick="qrCopier('${c.id}')">Copier</button></div>
         <div class="qr-champ"><label>Destination (modifiable à tout moment)</label>
           <input class="qr-zone-in" type="url" id="qr-dest-${c.id}" value="${qrEsc(c.destination)}" placeholder="https://..."></div>
+        <label class="qr-logo"><input type="checkbox" ${c.logo ? 'checked' : ''} onchange="qrLogoChange('${c.id}', this.checked)"> Logo au centre</label>
         <div class="qr-actions">
           <button class="qr-btn plein" onclick="qrSauver('${c.id}')">Enregistrer</button>
           <button class="qr-btn" onclick="qrTelecharger('${c.id}')">Télécharger PNG</button>
           <button class="qr-btn" onclick="qrActif('${c.id}', ${!c.actif})">${c.actif ? 'Désactiver' : 'Réactiver'}</button>
-          ${c.slug === 'principal' ? '' : `<button class="qr-btn danger" onclick="qrSupprimer('${c.id}')">Supprimer</button>`}
+          <button class="qr-btn danger" onclick="qrSupprimer('${c.id}')">Supprimer</button>
         </div>
       </div>
     </div>`).join('');
@@ -84,9 +87,10 @@ function qrRendre() {
         <div><label>Destination</label><input class="qr-zone-in" type="url" id="qr-new-dest" placeholder="https://..."></div>
         <button class="qr-btn plein" style="padding:10px 18px" onclick="qrCreer()">Créer</button>
       </div>
+      <label class="qr-logo" style="margin-top:10px"><input type="checkbox" id="qr-new-logo" checked> Logo au centre</label>
     </div>
     ${cartes || '<div class="qr-vide">Aucun QR code</div>'}`;
-  _qrCodes.forEach(c => qrDessiner(document.getElementById('qr-cv-' + c.id), qrUrl(c)));
+  _qrCodes.forEach(c => qrDessiner(document.getElementById('qr-cv-' + c.id), qrUrl(c), c.logo));
 }
 
 function qrSlugAleatoire() {
@@ -100,7 +104,7 @@ async function qrCreer() {
   const dest = document.getElementById('qr-new-dest').value.trim();
   if (!nom) return qrToast('Donne un nom au QR code', 'error');
   if (!qrUrlValide(dest)) return qrToast('La destination doit commencer par https://', 'error');
-  const { error } = await Auth.sb.from('qr_codes').insert({ slug: qrSlugAleatoire(), nom, destination: dest });
+  const { error } = await Auth.sb.from('qr_codes').insert({ slug: qrSlugAleatoire(), nom, destination: dest, logo: document.getElementById('qr-new-logo').checked });
   if (error) return qrToast('Erreur : ' + error.message, 'error');
   qrToast('QR code créé', 'success');
   qrCharger();
@@ -115,6 +119,15 @@ async function qrSauver(id) {
   if (error) return qrToast('Erreur : ' + error.message, 'error');
   const c = _qrCodes.find(x => x.id === id); if (c) { c.nom = nom; c.destination = dest; }
   qrToast('Enregistré, le QR imprimé suit la nouvelle destination', 'success');
+}
+
+async function qrLogoChange(id, logo) {
+  const c = _qrCodes.find(x => x.id === id);
+  if (!c) return;
+  const { error } = await Auth.sb.from('qr_codes').update({ logo }).eq('id', id);
+  if (error) { qrToast('Erreur : ' + error.message, 'error'); return qrCharger(); }
+  c.logo = logo;
+  qrDessiner(document.getElementById('qr-cv-' + id), qrUrl(c), logo);
 }
 
 async function qrActif(id, actif) {
@@ -150,25 +163,28 @@ function qrLogo() {
   return new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = '/assets/Logo.png'; });
 }
 
-async function qrDessiner(canvas, url, taille = 800) {
+// QR léger : peu de carrés (correction d'erreur minimale, Q seulement quand un logo est posé dessus),
+// dessiné module par module à taille entière (net en petit comme en grand) avec la marge blanche obligatoire.
+async function qrDessiner(canvas, url, avecLogo = true, cible = 800) {
   if (!canvas) return;
   try { await qrChargerLib(); } catch (e) { return; }
-  canvas.width = canvas.height = taille;
   const tmp = document.createElement('div');
-  tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px';
-  document.body.appendChild(tmp);
-  new QRCode(tmp, { text: url, width: taille, height: taille, colorDark: '#1a1a2e', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
-  const src = tmp.querySelector('canvas') || tmp.querySelector('img');
-  if (src && src.tagName === 'IMG' && !src.complete) await new Promise(r => { src.onload = r; });
+  const q = new QRCode(tmp, { text: url, width: 64, height: 64, correctLevel: avecLogo ? QRCode.CorrectLevel.Q : QRCode.CorrectLevel.L });
+  const o = q._oQRCode, n = o.getModuleCount();
+  const marge = 4, cell = Math.max(1, Math.floor(cible / (n + marge * 2))), taille = cell * (n + marge * 2);
+  canvas.width = canvas.height = taille;
   const ctx = canvas.getContext('2d');
-  if (src) ctx.drawImage(src, 0, 0, taille, taille);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, taille, taille);
+  ctx.fillStyle = '#1a1a2e';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (o.isDark(r, c)) ctx.fillRect((c + marge) * cell, (r + marge) * cell, cell, cell);
   tmp.remove();
+  if (!avecLogo) return;
   const logo = await qrLogo();
   if (!logo) return;
-  const ls = Math.round(taille * 0.22), x = (taille - ls) / 2, pad = Math.round(taille * 0.018), r = ls / 4;
-  ctx.save();
-  ctx.beginPath(); ctx.roundRect(x, x, ls, ls, r); ctx.fillStyle = '#fff'; ctx.fill();
-  ctx.restore();
+  // zone logo : nombre impair de modules, ~20 % de la largeur
+  let m = Math.round(n * 0.2); if (m % 2 === 0) m++;
+  const ls = m * cell, x = ((n - m) / 2 + marge) * cell, pad = Math.max(1, Math.round(cell * 0.6));
+  ctx.fillStyle = '#fff'; ctx.fillRect(x, x, ls, ls);
   ctx.drawImage(logo, x + pad, x + pad, ls - pad * 2, ls - pad * 2);
 }
 
@@ -176,7 +192,7 @@ async function qrTelecharger(id) {
   const c = _qrCodes.find(x => x.id === id);
   if (!c) return;
   const cv = document.createElement('canvas');
-  await qrDessiner(cv, qrUrl(c), 1200);
+  await qrDessiner(cv, qrUrl(c), c.logo, 1200);
   const a = document.createElement('a');
   a.download = `qr-${c.slug}.png`;
   a.href = cv.toDataURL('image/png');
