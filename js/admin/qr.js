@@ -141,7 +141,7 @@ function qrChargerLib() {
   if (typeof QRCode !== 'undefined') return Promise.resolve();
   return new Promise((ok, ko) => {
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
     s.onload = ok; s.onerror = () => ko(new Error('Bibliothèque QR indisponible'));
     document.head.appendChild(s);
   });
