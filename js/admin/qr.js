@@ -74,7 +74,7 @@ function qrRendre() {
         <label class="qr-logo"><input type="checkbox" ${c.logo ? 'checked' : ''} onchange="qrLogoChange('${c.id}', this.checked)"> Logo au centre</label>
         <div class="qr-actions">
           <button class="qr-btn plein" onclick="qrSauver('${c.id}')">Enregistrer</button>
-          <button class="qr-btn" onclick="qrTelecharger('${c.id}')">Télécharger PNG</button>
+          <button class="qr-btn" onclick="qrExporter('${c.id}')">Exporter</button>
           <button class="qr-btn" onclick="qrActif('${c.id}', ${!c.actif})">${c.actif ? 'Désactiver' : 'Réactiver'}</button>
           <button class="qr-btn danger" onclick="qrSupprimer('${c.id}')">Supprimer</button>
         </div>
@@ -174,38 +174,180 @@ function qrLogo() {
   return new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = '/assets/Logo.png'; });
 }
 
-// QR léger : peu de carrés (correction d'erreur minimale, Q seulement quand un logo est posé dessus),
-// dessiné module par module à taille entière (net en petit comme en grand) avec la marge blanche obligatoire.
-async function qrDessiner(canvas, url, avecLogo = true, cible = 800) {
-  if (!canvas) return;
-  try { await qrChargerLib(); } catch (e) { return; }
+// ── Matrice du QR ────────────────────────────────────────────────────────
+// QR léger : peu de carrés (correction d'erreur minimale, Q seulement quand un logo est posé dessus).
+// Chaque rendu (canvas, SVG, PDF) dessine module par module : net à toute taille, avec la marge blanche obligatoire.
+const QR_MARGE = 4;
+async function qrMatrice(url, avecLogo) {
+  await qrChargerLib();
   const tmp = document.createElement('div');
   const q = new QRCode(tmp, { text: url, width: 64, height: 64, correctLevel: avecLogo ? QRCode.CorrectLevel.Q : QRCode.CorrectLevel.L });
   const o = q._oQRCode, n = o.getModuleCount();
-  const marge = 4, cell = Math.max(1, Math.floor(cible / (n + marge * 2))), taille = cell * (n + marge * 2);
+  tmp.remove();
+  let m = 0;
+  if (avecLogo) { m = Math.round(n * 0.2); if (m % 2 === 0) m++; }
+  const z0 = (n - m) / 2;
+  const dark = (r, c) => o.isDark(r, c) && !(m && r >= z0 && r < z0 + m && c >= z0 && c < z0 + m);
+  const logo = avecLogo ? await qrLogo() : null;
+  return { n, m, z0, dark, logo: logo && m ? logo : null };
+}
+const QR_COULEURS = { noir: '#1a1a2e', blanc: '#ffffff', violet: '#460186' };
+const qrOpt = o => ({ couleur: (o && o.couleur) || QR_COULEURS.noir, fond: o && o.fond === 'transparent' ? null : '#ffffff' });
+
+async function qrDessiner(canvas, url, avecLogo = true, cible = 800, opts) {
+  if (!canvas) return;
+  let M; try { M = await qrMatrice(url, avecLogo); } catch (e) { return; }
+  const { couleur, fond } = qrOpt(opts);
+  const cell = Math.max(1, Math.floor(cible / (M.n + QR_MARGE * 2))), taille = cell * (M.n + QR_MARGE * 2);
   canvas.width = canvas.height = taille;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, taille, taille);
-  ctx.fillStyle = '#1a1a2e';
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (o.isDark(r, c)) ctx.fillRect((c + marge) * cell, (r + marge) * cell, cell, cell);
-  tmp.remove();
-  if (!avecLogo) return;
-  const logo = await qrLogo();
-  if (!logo) return;
-  // zone logo : nombre impair de modules, ~20 % de la largeur
-  let m = Math.round(n * 0.2); if (m % 2 === 0) m++;
-  const ls = m * cell, x = ((n - m) / 2 + marge) * cell, pad = Math.max(1, Math.round(cell * 0.6));
-  ctx.fillStyle = '#fff'; ctx.fillRect(x, x, ls, ls);
-  ctx.drawImage(logo, x + pad, x + pad, ls - pad * 2, ls - pad * 2);
+  ctx.clearRect(0, 0, taille, taille);
+  if (fond) { ctx.fillStyle = fond; ctx.fillRect(0, 0, taille, taille); }
+  ctx.fillStyle = couleur;
+  for (let r = 0; r < M.n; r++) for (let c = 0; c < M.n; c++) if (M.dark(r, c)) ctx.fillRect((c + QR_MARGE) * cell, (r + QR_MARGE) * cell, cell, cell);
+  if (M.logo) {
+    const ls = M.m * cell, x = (M.z0 + QR_MARGE) * cell, pad = Math.max(1, Math.round(cell * 0.6));
+    ctx.drawImage(M.logo, x + pad, x + pad, ls - pad * 2, ls - pad * 2);
+  }
 }
 
-async function qrTelecharger(id) {
+function qrSvg(M, opts) {
+  const { couleur, fond } = qrOpt(opts), t = M.n + QR_MARGE * 2;
+  let d = '';
+  for (let r = 0; r < M.n; r++) {
+    let c = 0;
+    while (c < M.n) {
+      if (!M.dark(r, c)) { c++; continue; }
+      let e = c; while (e < M.n && M.dark(r, e)) e++;
+      d += `M${c + QR_MARGE} ${r + QR_MARGE}h${e - c}v1h-${e - c}z`;
+      c = e;
+    }
+  }
+  let img = '';
+  if (M.logo) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    cv.getContext('2d').drawImage(M.logo, 0, 0, 256, 256);
+    const pad = 0.6, x = M.z0 + QR_MARGE + pad, w = M.m - pad * 2;
+    img = `<image x="${x}" y="${x}" width="${w}" height="${w}" href="${cv.toDataURL('image/png')}"/>`;
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" width="${t * 10}" height="${t * 10}" shape-rendering="crispEdges">${fond ? `<rect width="${t}" height="${t}" fill="${fond}"/>` : ''}<path d="${d}" fill="${couleur}"/>${img}</svg>`;
+}
+
+// PDF vectoriel écrit à la main : modules en rectangles, logo en JPEG (page carrée de 150 mm)
+function qrPdf(M, opts) {
+  const { couleur, fond } = qrOpt(opts), W = 425.2, t = M.n + QR_MARGE * 2, k = W / t;
+  const rgb = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(' ');
+  const f = v => v.toFixed(2);
+  let cs = '';
+  if (fond) cs += `${rgb(fond)} rg 0 0 ${f(W)} ${f(W)} re f\n`;
+  cs += `${rgb(couleur)} rg\n`;
+  for (let r = 0; r < M.n; r++) {
+    let c = 0;
+    while (c < M.n) {
+      if (!M.dark(r, c)) { c++; continue; }
+      let e = c; while (e < M.n && M.dark(r, e)) e++;
+      cs += `${f((c + QR_MARGE) * k)} ${f(W - (r + QR_MARGE + 1) * k)} ${f((e - c) * k)} ${f(k)} re\n`;
+      c = e;
+    }
+  }
+  cs += 'f\n';
+  let jpg = null;
+  if (M.logo) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 300;
+    const g = cv.getContext('2d'); g.fillStyle = fond || '#ffffff'; g.fillRect(0, 0, 300, 300); g.drawImage(M.logo, 0, 0, 300, 300);
+    jpg = Uint8Array.from(atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), ch => ch.charCodeAt(0));
+    const x = (M.z0 + QR_MARGE + 0.6) * k, w = (M.m - 1.2) * k;
+    cs += `q ${f(w)} 0 0 ${f(w)} ${f(x)} ${f(W - x - w)} cm /Im1 Do Q\n`;
+  }
+  const enc = new TextEncoder(), parts = [], off = [];
+  let len = 0;
+  const push = b => { const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); len += u.length; };
+  push('%PDF-1.4\n');
+  const obj = (i, body, bin) => { off[i] = len; push(`${i} 0 obj\n${body}`); if (bin) { push(bin); push('\nendstream'); } push('\nendobj\n'); };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(W)} ${f(W)}] /Contents 4 0 R /Resources << ${jpg ? '/XObject << /Im1 5 0 R >>' : ''} >> >>`);
+  obj(4, `<< /Length ${enc.encode(cs).length} >>\nstream\n${cs}endstream`);
+  if (jpg) obj(5, `<< /Type /XObject /Subtype /Image /Width 300 /Height 300 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg);
+  const nb = jpg ? 5 : 4, xref = len;
+  push(`xref\n0 ${nb + 1}\n0000000000 65535 f \n` + Array.from({ length: nb }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join(''));
+  push(`trailer\n<< /Size ${nb + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out = new Uint8Array(len); let p = 0; parts.forEach(u => { out.set(u, p); p += u.length; });
+  return new Blob([out], { type: 'application/pdf' });
+}
+
+// ── Fenêtre d'export ─────────────────────────────────────────────────────
+let _qrExp = null;
+function qrExporter(id) {
   const c = _qrCodes.find(x => x.id === id);
   if (!c) return;
-  const cv = document.createElement('canvas');
-  await qrDessiner(cv, qrUrl(c), c.logo, 1200);
+  _qrExp = { c, format: 'png', preset: 'noir', couleur: QR_COULEURS.noir, transparent: false };
+  document.getElementById('qr-modal')?.remove();
+  const sw = (k, label, col) => `<button type="button" class="qr-sw" data-k="${k}" onclick="qrExpCouleur('${k}')" title="${label}" style="background:${col}"></button>`;
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="qr-modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px">
+      <div style="background:#fff;border-radius:16px;padding:22px;width:420px;max-width:100%;max-height:92vh;overflow:auto;font-family:inherit">
+        <h3 style="margin:0 0 14px;font-size:17px">Exporter « ${qrEsc(c.nom)} »</h3>
+        <div id="qr-prev-bg" style="display:flex;justify-content:center;padding:14px;border-radius:12px;background:#f3f4f6;margin-bottom:14px"><canvas id="qr-prev" style="width:200px;height:200px"></canvas></div>
+        <div class="qr-champ"><label>Format</label>
+          <div class="qr-seg" id="qr-seg-f">${['png', 'svg', 'pdf'].map(f => `<button type="button" data-f="${f}" onclick="qrExpFormat('${f}')">${f.toUpperCase()}</button>`).join('')}</div></div>
+        <div class="qr-champ" style="margin-top:12px"><label>Couleur</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            ${sw('noir', 'Noir', QR_COULEURS.noir)}${sw('blanc', 'Blanc', '#fff')}${sw('violet', 'Violet BDE', QR_COULEURS.violet)}
+            <label class="qr-sw" data-k="perso" title="Autre couleur" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;cursor:pointer"><input type="color" value="#e11d48" oninput="qrExpPerso(this.value)" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer"></label>
+          </div></div>
+        <label class="qr-logo" style="margin-top:12px"><input type="checkbox" id="qr-exp-transp" onchange="qrExpTransp(this.checked)"> Fond transparent</label>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+          <button class="qr-btn" onclick="document.getElementById('qr-modal').remove()">Annuler</button>
+          <button class="qr-btn plein" style="padding:8px 18px" onclick="qrExpTelecharger()">Télécharger</button>
+        </div>
+      </div>
+    </div>`);
+  if (!document.getElementById('qr-css-exp')) document.head.insertAdjacentHTML('beforeend', `<style id="qr-css-exp">
+    .qr-seg{display:inline-flex;border:1.5px solid #d9cff0;border-radius:10px;overflow:hidden}
+    .qr-seg button{border:0;background:#fff;padding:7px 18px;font:inherit;font-size:13px;font-weight:700;color:#460186;cursor:pointer}
+    .qr-seg button.on{background:#460186;color:#fff}
+    .qr-sw{width:32px;height:32px;border-radius:50%;border:2px solid #d1d5db;cursor:pointer;padding:0;display:inline-block;box-sizing:border-box}
+    .qr-sw.on{outline:3px solid #460186;outline-offset:2px}
+  </style>`);
+  qrExpMaj();
+}
+function qrExpFormat(f) { _qrExp.format = f; qrExpMaj(); }
+function qrExpCouleur(k) {
+  _qrExp.preset = k; _qrExp.couleur = QR_COULEURS[k];
+  if (k === 'blanc') _qrExp.transparent = true;
+  qrExpMaj();
+}
+function qrExpPerso(v) { _qrExp.preset = 'perso'; _qrExp.couleur = v; qrExpMaj(); }
+function qrExpTransp(v) { _qrExp.transparent = v; qrExpMaj(); }
+function qrExpMaj() {
+  const e = _qrExp;
+  document.querySelectorAll('#qr-seg-f button').forEach(b => b.classList.toggle('on', b.dataset.f === e.format));
+  document.querySelectorAll('#qr-modal .qr-sw').forEach(b => b.classList.toggle('on', b.dataset.k === e.preset));
+  const t = document.getElementById('qr-exp-transp');
+  t.checked = e.transparent;
+  t.disabled = e.preset === 'blanc';
+  // un QR blanc ne se voit que sur fond sombre : l'aperçu le simule
+  document.getElementById('qr-prev-bg').style.background = e.transparent ? (e.preset === 'blanc' ? '#1a1a2e' : 'repeating-conic-gradient(#e5e7eb 0 25%,#fff 0 50%) 0 0/16px 16px') : '#f3f4f6';
+  qrDessiner(document.getElementById('qr-prev'), qrUrl(e.c), e.c.logo, 400, { couleur: e.couleur, fond: e.transparent ? 'transparent' : null });
+}
+async function qrExpTelecharger() {
+  const e = _qrExp, c = e.c, opts = { couleur: e.couleur, fond: e.transparent ? 'transparent' : null };
+  let blob;
+  try {
+    if (e.format === 'png') {
+      const cv = document.createElement('canvas');
+      await qrDessiner(cv, qrUrl(c), c.logo, 1600, opts);
+      blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    } else {
+      const M = await qrMatrice(qrUrl(c), c.logo);
+      blob = e.format === 'svg' ? new Blob([qrSvg(M, opts)], { type: 'image/svg+xml' }) : qrPdf(M, opts);
+    }
+  } catch (err) { return qrToast('Export impossible : ' + err.message, 'error'); }
   const a = document.createElement('a');
-  a.download = `qr-${c.slug}.png`;
-  a.href = cv.toDataURL('image/png');
+  a.download = `qr-${c.slug}.${e.format}`;
+  a.href = URL.createObjectURL(blob);
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  document.getElementById('qr-modal')?.remove();
 }
