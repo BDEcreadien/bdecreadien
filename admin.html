@@ -2408,28 +2408,8 @@
   </div>
 </div>
 
-<div id="step-qr" style="display:none;padding:2rem;max-width:700px;margin:0 auto;">
-  <div class="params-card">
-    <h3>URL de destination</h3>
-    <p style="font-size:13px;color:var(--gris-texte);margin:0 0 0.75rem;">L'URL imprimée <strong>bdecreadien.fr/qr</strong> ne change jamais. Modifie uniquement la destination ci-dessous.</p>
-    <div class="form-row">
-      <label>Destination du QR code</label>
-      <input type="url" id="qr-dest-input" placeholder="https://..." style="flex:1;">
-    </div>
-    <div class="form-actions" style="justify-content:flex-end;margin-top:1rem;">
-      <button class="btn-save" onclick="saveQrDestination()">Enregistrer</button>
-    </div>
-  </div>
-  <div class="params-card" style="text-align:center;">
-    <h3>QR code a imprimer</h3>
-    <p style="font-size:13px;color:var(--gris-texte);margin:0 0 1rem;">Ce QR code pointe toujours vers <strong>bdecreadien.fr/qr</strong>. Imprime-le une seule fois.</p>
-    <canvas id="qr-canvas" style="max-width:280px;width:100%;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.1);"></canvas>
-    <br>
-    <button class="btn-save" onclick="downloadQrCode()" style="margin-top:1rem;display:inline-flex;align-items:center;gap:0.5rem;">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Télécharger en PNG
-    </button>
-  </div>
+<div id="step-qr" style="display:none;padding:2rem;max-width:860px;margin:0 auto;">
+  <div id="qr-zone"></div>
 </div>
 
 <div id="toast"></div>
@@ -2888,111 +2868,6 @@ function buildEquipeEditor() {
     <button class="btn-add" id="btn-add" onclick="showForm()">+ Ajouter un membre</button>`;
 }
 
-// ============================================================
-// QR CODE DYNAMIQUE
-// ============================================================
-async function initQrPage() {
-  const { data: row } = await Auth.sb.from('bde_config').select('value').eq('id', 'qr_destination').maybeSingle();
-  const dest = row?.value || '';
-  document.getElementById('qr-dest-input').value = dest;
-  renderQrCode();
-}
-
-function renderQrCode() {
-  const canvas = document.getElementById('qr-canvas');
-  if (!canvas) return;
-  const QR_URL = 'https://bdecreadien.fr/qr';
-  const draw = () => _drawQr(canvas, QR_URL);
-  if (typeof QRCode === 'undefined') {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-    s.onload = draw;
-    document.head.appendChild(s);
-  } else {
-    draw();
-  }
-}
-
-function _drawQr(canvas, url) {
-  const SIZE = 560;
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  const ctx = canvas.getContext('2d');
-
-  // Div hors-écran (pas display:none) pour que QRCode.js rende bien le canvas
-  const tempDiv = document.createElement('div');
-  tempDiv.style.cssText = 'position:fixed;left:-9999px;top:-9999px;';
-  document.body.appendChild(tempDiv);
-
-  new QRCode(tempDiv, {
-    text: url,
-    width: SIZE,
-    height: SIZE,
-    colorDark: '#1a1a2e',
-    colorLight: '#ffffff',
-    correctLevel: QRCode.CorrectLevel.H,
-  });
-
-  const qrCanvas = tempDiv.querySelector('canvas');
-  const qrImg   = tempDiv.querySelector('img');
-
-  const drawLogo = () => {
-    document.body.removeChild(tempDiv);
-    const logo = new Image();
-    logo.onload = () => {
-      const logoSize = Math.round(SIZE * 0.22);
-      const x = (SIZE - logoSize) / 2;
-      const y = (SIZE - logoSize) / 2;
-      const pad = 10;
-      const r = logoSize / 4;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + logoSize - r, y);
-      ctx.quadraticCurveTo(x + logoSize, y, x + logoSize, y + r);
-      ctx.lineTo(x + logoSize, y + logoSize - r);
-      ctx.quadraticCurveTo(x + logoSize, y + logoSize, x + logoSize - r, y + logoSize);
-      ctx.lineTo(x + r, y + logoSize);
-      ctx.quadraticCurveTo(x, y + logoSize, x, y + logoSize - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-      ctx.closePath();
-      ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = 'rgba(0,0,0,0.18)';
-      ctx.shadowBlur = 10;
-      ctx.fill();
-      ctx.restore();
-      ctx.drawImage(logo, x + pad, y + pad, logoSize - pad * 2, logoSize - pad * 2);
-    };
-    logo.src = '/assets/Logo.png';
-  };
-
-  if (qrCanvas) {
-    ctx.drawImage(qrCanvas, 0, 0, SIZE, SIZE);
-    drawLogo();
-  } else if (qrImg) {
-    const finish = () => { ctx.drawImage(qrImg, 0, 0, SIZE, SIZE); drawLogo(); };
-    if (qrImg.complete && qrImg.naturalWidth > 0) finish();
-    else qrImg.onload = finish;
-  }
-}
-
-async function saveQrDestination() {
-  const dest = document.getElementById('qr-dest-input').value.trim();
-  if (!dest) return showToast('Entre une URL de destination', 'error');
-  const { error } = await Auth.sb.from('bde_config').upsert({ id: 'qr_destination', value: dest });
-  if (error) return showToast('Erreur : ' + error.message, 'error');
-  showToast('Destination enregistrée', 'success');
-}
-
-function downloadQrCode() {
-  const canvas = document.getElementById('qr-canvas');
-  if (!canvas) return;
-  const a = document.createElement('a');
-  a.download = 'qr-bdecreadien.png';
-  a.href = canvas.toDataURL('image/png');
-  a.click();
-}
 
 function buildParametresEditor() {
   const cfg = data.config || { chiffres: [{number:'',label:''},{number:'',label:''},{number:'',label:''},{number:'',label:''}], contact: { email:'', instagram:'' }, canaux: [] };
@@ -3076,11 +2951,6 @@ function buildParametresEditor() {
       <div id="canaux-rows">${canauxHtml}</div>
       <button type="button" class="btn-add" onclick="addCanalRow()" style="margin-top:0.5rem;">+ Ajouter un canal</button>
     </div>
-    <div class="params-card">
-      <h3>QR code dynamique</h3>
-      <p style="font-size:13px;color:var(--gris-texte);margin:0 0 0.75rem;">L'URL fixe du QR code est toujours <strong>bdecreadien.fr/qr</strong>. Change la destination ci-dessous sans jamais rechanger le QR code imprimé.</p>
-      <div class="form-row"><label>Destination du QR code</label><input type="url" id="cfg-qr-destination" value="${data._qrDestination || ''}" placeholder="https://..."></div>
-    </div>
     <div class="form-actions" style="justify-content:flex-end;">
       <button class="btn-save" onclick="saveParametres()">Enregistrer les paramètres</button>
     </div>`;
@@ -3129,13 +2999,8 @@ async function saveParametres() {
   }));
   const poles = data.config?.poles || [];
   data.config = { chiffres, contact: { email, instagram }, canaux, poles };
-  const qrDest = document.getElementById('cfg-qr-destination')?.value.trim() || '';
   try {
     await persistData('config', 'Mise à jour paramètres site');
-    if (qrDest) {
-      data._qrDestination = qrDest;
-      await Auth.sb.from('bde_config').upsert({ id: 'qr_destination', value: qrDest });
-    }
     showToast('Paramètres enregistrés !', 'success');
   } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
 }
@@ -13623,6 +13488,7 @@ function btqaStatutLabel(s) {
   return m[s] || s;
 }
 </script>
+<script src="js/admin/qr.js?v=2"></script>
 <script src="js/admin/boutique-prepa.js?v=3"></script>
 </body>
 </html>
