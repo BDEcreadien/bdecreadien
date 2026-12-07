@@ -4,6 +4,12 @@ Ordre chronologique inverse (plus récent en haut).
 
 Consulter `git log --oneline` pour l'historique commit exact.
 
+## 2026-12-07 — QR codes dynamiques multiples + fiches de préparation
+
+- `/qr/<lien>` : table `qr_codes` + fonction `qr_resoudre` (migrations 081, 082), `functions/qr/[slug].js`, admin `js/admin/qr.js` (lien choisi, logo, export PNG/SVG/PDF)
+- Ancienne cause de panne : `bde_config` illisible en anonyme, et cdnjs bloqué par la CSP (`_headers`)
+- Fiches PDF : une page = un rendu séparé, hauteurs avec marges (avant, des commandes étaient tronquées)
+
 ## 2026-12-06 — Boutique : préparation des commandes (tableau partagé + fiches compactes)
 
 - Onglet « Préparation » (Récap & stock) dans `admin.html` et admin v2 : une ligne par article, cochée par l'équipe, synchronisée en direct (Supabase Realtime)

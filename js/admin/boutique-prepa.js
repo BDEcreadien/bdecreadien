@@ -218,8 +218,9 @@ function btqaExportFichesPDF(btn) {
     el.innerHTML = `<div id="_pp" style="height:100mm;width:1px;position:absolute"></div><div id="_pm" style="${colW};position:absolute;visibility:hidden">${cartes.join('')}</div>`;
     document.body.appendChild(el);
     const mm = el.querySelector('#_pp').offsetHeight / 100;
-    const hs = [...el.querySelector('#_pm').children].map(n => n.offsetHeight);
-    const maxH = 274 * mm;
+    // hauteur réelle de chaque carte, espace du dessous compris (sinon le bas des pages est tronqué)
+    const hs = [...el.querySelector('#_pm').children].map(n => n.getBoundingClientRect().height + parseFloat(getComputedStyle(n).marginBottom));
+    const maxH = 270 * mm;
     const pages = [];
     let pg = null;
     const nouvelle = () => { pg = [{ h: 0, c: [] }, { h: 0, c: [] }]; pages.push(pg); };
@@ -230,14 +231,20 @@ function btqaExportFichesPDF(btn) {
       if (col.h + hs[i] > maxH) { nouvelle(); col = pg[0]; }
       col.c.push(html); col.h += hs[i];
     });
-    el.innerHTML = pages.map((p, k) => `<div style="height:${maxH}px;display:flex;gap:2.5mm;align-items:flex-start;overflow:hidden;${k < pages.length - 1 ? 'page-break-after:always;' : ''}">${p.map(c => `<div style="${colW}">${c.c.join('')}</div>`).join('')}</div>`).join('');
-    html2pdf().set({
+    el.innerHTML = pages.map(p => `<div style="height:${maxH}px;width:196mm;display:flex;gap:2.5mm;align-items:flex-start;background:#fff;font-family:Arial,sans-serif">${p.map(c => `<div style="${colW}">${c.c.join('')}</div>`).join('')}</div>`).join('');
+    const options = {
       margin: [13, 7, 6, 7],
       filename: `fiches-preparation-${new Date().toISOString().slice(0, 10)}.pdf`,
       html2canvas: { scale: 2.5, useCORS: true, logging: false, scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css'] },
-    }).from(el).toPdf().get('pdf').then(pdf => {
+    };
+    // Une page = un rendu séparé : aucun découpage automatique, donc aucun encadré à cheval sur deux pages
+    const feuilles = [...el.children];
+    let travail = html2pdf().set(options).from(feuilles[0]).toPdf();
+    feuilles.slice(1).forEach(f => {
+      travail = travail.get('pdf').then(pdf => { pdf.addPage(); }).from(f).toContainer().toCanvas().toPdf();
+    });
+    travail.get('pdf').then(pdf => {
       const total = pdf.internal.getNumberOfPages();
       for (let i = 1; i <= total; i++) {
         pdf.setPage(i);
