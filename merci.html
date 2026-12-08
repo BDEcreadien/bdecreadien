@@ -43,7 +43,6 @@
     .photo { display:block; width:min(980px, 100%, max(480px, (100dvh - 230px) * 1.78)); margin-top:28px; padding:6px; border-radius:22px;
       background:linear-gradient(135deg, #460186, #D2396D 55%, #FF741F); box-shadow:0 0 60px rgba(210,57,109,.45), 0 30px 70px rgba(0,0,0,.55); animation:monte .9s .55s both; }
     .photo img { display:block; width:100%; height:auto; border-radius:17px; }
-    .conseil { display:none; margin-top:18px; font:700 20px 'Barlow Condensed', sans-serif; letter-spacing:1px; padding:12px 22px; border-radius:30px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); animation:monte .9s .7s both; }
     .lien { position:relative; overflow:hidden; margin-top:24px; display:inline-flex; align-items:center; gap:10px; color:#fff; text-decoration:none; padding:4px 4px 4px 18px; border-radius:50px;
       font:400 16px/1 'Bebas Neue', sans-serif; letter-spacing:2px; background:linear-gradient(110deg, #460186, #D2396D 55%, #FF741F); box-shadow:0 6px 20px rgba(210,57,109,.45), inset 0 0 0 1px rgba(255,255,255,.28);
       transition:transform .18s, box-shadow .18s; animation:monte .9s .8s both; }
@@ -53,8 +52,6 @@
     .lien:hover { transform:translateY(-3px); box-shadow:0 16px 44px rgba(210,57,109,.7), inset 0 0 0 1px rgba(255,255,255,.4); }
     .lien:hover .rond { transform:translateX(3px); }
     :focus-visible { outline:3px solid #FF741F; outline-offset:3px; }
-    /* sur téléphone, le texte de la photo est répété en grand */
-    @media (max-width:760px) { .conseil { display:inline-block; } }
     @media (prefers-reduced-motion:reduce) { *, *::after { animation:none !important; } }
   </style>
 </head>
@@ -72,7 +69,6 @@
       <img src="/assets/merci-commande.webp" srcset="/assets/merci-commande-1000.webp 1000w, /assets/merci-commande.webp 2000w" sizes="(max-width:1012px) 100vw, 980px"
            width="2000" height="1125" alt="Merci de ta commande ! Un conseil, garde bien cette carte. L'équipe du BDE au milieu des colis de merch.">
     </a>
-    <p class="conseil">Un conseil, garde bien cette carte...</p>
     <a class="lien" href="/">bdecreadien.fr<span class="rond" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
   </main>
 </body>
