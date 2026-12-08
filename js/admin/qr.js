@@ -74,6 +74,7 @@ function qrRendre() {
         <label class="qr-logo"><input type="checkbox" ${c.logo ? 'checked' : ''} onchange="qrLogoChange('${c.id}', this.checked)"> Logo au centre</label>
         <div class="qr-actions">
           <button class="qr-btn plein" onclick="qrSauver('${c.id}')">Enregistrer</button>
+          <button class="qr-btn" onclick="qrDetails('${c.id}')">Détails</button>
           <button class="qr-btn" onclick="qrExporter('${c.id}')">Exporter</button>
           <button class="qr-btn" onclick="qrActif('${c.id}', ${!c.actif})">${c.actif ? 'Désactiver' : 'Réactiver'}</button>
           <button class="qr-btn danger" onclick="qrSupprimer('${c.id}')">Supprimer</button>
@@ -153,6 +154,63 @@ async function qrSupprimer(id) {
   const { error } = await Auth.sb.from('qr_codes').delete().eq('id', id);
   if (error) return qrToast('Erreur : ' + error.message, 'error');
   qrCharger();
+}
+
+// Détail des scans (table qr_scans, migration 085)
+async function qrDetails(id) {
+  const c = _qrCodes.find(x => x.id === id);
+  if (!c) return;
+  const { data, error, count } = await Auth.sb.from('qr_scans').select('scanne_le,visiteur,appareil,ville,pays', { count: 'exact' })
+    .eq('qr_id', id).order('scanne_le', { ascending: false }).limit(1000);
+  if (error) return qrToast('Erreur : ' + error.message, 'error');
+
+  // Du plus ancien au plus récent, pour savoir si un téléphone avait déjà scanné
+  const vus = new Set();
+  const scans = data.slice().reverse().map(s => {
+    const retour = vus.has(s.visiteur);
+    vus.add(s.visiteur);
+    return { ...s, date: new Date(s.scanne_le), retour };
+  }).reverse();
+
+  const compter = cle => Object.entries(scans.reduce((t, s) => { const k = cle(s); t[k] = (t[k] || 0) + 1; return t; }, {})).sort((a, b) => b[1] - a[1]);
+  const jours = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - 13 + i);
+    return { d, n: scans.filter(s => s.date.toDateString() === d.toDateString()).length };
+  });
+  const max = Math.max(1, ...jours.map(j => j.n));
+  const avant = c.scans - count;
+  const repartition = (titre, lignes) => `<div><label>${titre}</label>${lignes.map(([k, n]) => `<div class="qr-d-ligne"><span>${qrEsc(k)}</span><b>${n}</b></div>`).join('')}</div>`;
+
+  if (!document.getElementById('qr-css-det')) document.head.insertAdjacentHTML('beforeend', `<style id="qr-css-det">
+    .qr-d label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;margin:0 0 6px}
+    .qr-d-chiffres,.qr-d-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+    .qr-d-chiffres div{background:#f5f0ff;border-radius:12px;padding:12px;font-size:12px;color:#6b7280}
+    .qr-d-chiffres b{display:block;font-size:26px;color:#460186}
+    .qr-d-barres{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:100px;margin-bottom:16px}
+    .qr-d-barres div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:#6b7280}
+    .qr-d-barres i{display:block;width:100%;background:#460186;border-radius:4px 4px 0 0}
+    .qr-d-ligne{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid #f1f5f9}
+    .qr-d table{width:100%;border-collapse:collapse;font-size:12px}
+    .qr-d td{padding:6px 4px;border-bottom:1px solid #f1f5f9}
+  </style>`);
+
+  document.getElementById('qr-modal')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="qr-modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px">
+      <div class="qr-d" style="background:#fff;border-radius:16px;padding:22px;width:520px;max-width:100%;max-height:92vh;overflow:auto;font-family:inherit;color:#111">
+        <h3 style="margin:0 0 14px;font-size:17px">Scans de « ${qrEsc(c.nom)} »</h3>
+        ${count ? `
+        <div class="qr-d-chiffres"><div><b>${count}</b>scans détaillés</div><div><b>${vus.size}</b>téléphones différents</div></div>
+        <label>14 derniers jours</label>
+        <div class="qr-d-barres">${jours.map(j => `<div title="${j.d.toLocaleDateString('fr-FR')} : ${j.n}">${j.n || ''}<i style="height:${j.n / max * 64}px"></i>${j.d.getDate()}</div>`).join('')}</div>
+        <div class="qr-d-deux">${repartition('Appareil', compter(s => s.appareil || 'Inconnu'))}${repartition('Ville (approximative)', compter(s => s.ville || 'Inconnue').slice(0, 6))}</div>
+        <label>Derniers scans</label>
+        <table>${scans.slice(0, 50).map(s => `<tr><td>${s.date.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${qrEsc(s.appareil || '')}</td><td>${qrEsc(s.ville || '')}${s.pays && s.pays !== 'FR' ? ' (' + qrEsc(s.pays) + ')' : ''}</td><td style="color:#6b7280">${s.retour ? 'déjà venu' : 'nouveau'}</td></tr>`).join('')}</table>`
+        : '<p style="color:#6b7280;font-size:14px">Aucun scan détaillé pour le moment. Le détail s\'affiche à partir du prochain scan.</p>'}
+        ${avant > 0 ? `<p style="color:#6b7280;font-size:12px;margin:12px 0 0">${avant} scan${avant > 1 ? 's' : ''} fait${avant > 1 ? 's' : ''} avant le suivi détaillé : seul le total les compte.</p>` : ''}
+        <div style="text-align:right;margin-top:16px"><button class="qr-btn plein" style="padding:8px 18px" onclick="document.getElementById('qr-modal').remove()">Fermer</button></div>
+      </div>
+    </div>`);
 }
 
 function qrCopier(id) {

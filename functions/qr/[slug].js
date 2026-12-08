@@ -1,4 +1,4 @@
 import { redirigerQr } from '../_lib/qr.js';
 
 // /qr/<slug>
-export const onRequest = ({ params }) => redirigerQr(String(params.slug || ''));
+export const onRequest = ({ params, request }) => redirigerQr(String(params.slug || ''), request);
