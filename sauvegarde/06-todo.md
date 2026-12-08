@@ -57,3 +57,7 @@
 - Zone privée BDE : notes, planning, PV de réunions
 - Système de vote pour décisions BDE
 - Budget tracking
+
+## Vers le 2026-12-20
+
+- [ ] Analyser les avis boutique (notes, commentaires, par produit et design). Données : `boutique_commandes.avis_*`, onglet Merchandising > Analytiques
