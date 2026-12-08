@@ -10,6 +10,8 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - Bouton « Détails » sur chaque QR code (`js/admin/qr.js`). Les scans d'avant le 08/12 ne sont comptés que dans le total
 - QR codes et scans réservés au bureau et aux admins (`est_bureau()`), plus au rôle « membre »
 
+- Photos de classe : pages `/photos` et `/photos-bureau`, `api/photos-commande` et `photos-verifier` supprimés (dépôt sur un Drive). Tables `photos_*` et bucket `photos-classes` conservés
+
 ## 2026-12-08 — Page « Merci de ta commande » (carte du merch)
 
 - `merci.html` (adresse `/merci`, noindex) : photo `assets/merci-commande.webp`, décor inspiré de l'en-tête de la boutique (fond sombre, halos, anneaux, sans les produits), bouton dégradé. La boutique n'a pas été modifiée

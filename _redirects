@@ -5,6 +5,10 @@
 /calendrier         /           302
 /calendrier-bureau  /           302
 
+# Photos de classe retirées (déposées sur un Drive)
+/photos             /           302
+/photos-bureau      /           302
+
 # Billetterie publique : /billetterie/<slug> → billetterie.html?slug=<slug>
 # (placeholder Cloudflare Pages : :slug capture la variable et la ré-injecte)
 
