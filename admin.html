@@ -2315,6 +2315,7 @@
 
   <!-- ── Onglet Analytiques ── -->
   <div class="btqa-pane" id="btqa-pane-analytiques">
+    <div id="btqa-avis"></div>
     <div id="btqa-analytics-content">
       <div style="text-align:center;padding:3rem;color:#999">Chargement des données…</div>
     </div>
@@ -9977,7 +9978,7 @@ function btqaSwitchTab(tab) {
     btqaLoadMembres();
   }
   if (tab === 'recap') { btqaRenderRecap(); }
-  if (tab === 'analytiques') { btqaLoadAnalytics(); }
+  if (tab === 'analytiques') { btqaLoadAnalytics(); btqaLoadAvis(); }
 }
 
 // ── Analytiques ──────────────────────────────────────────────
@@ -13501,6 +13502,7 @@ function btqaStatutLabel(s) {
 }
 </script>
 <script src="js/admin/qr.js?v=6"></script>
+<script src="js/admin/boutique-avis.js?v=1"></script>
 <script src="js/admin/boutique-prepa.js?v=9"></script>
 </body>
 </html>

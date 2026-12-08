@@ -109,7 +109,7 @@ function btqaSwitchTab(tab) {
     btqaLoadMembres();
   }
   if (tab === 'recap') { btqaRenderRecap(); }
-  if (tab === 'analytiques') { btqaLoadAnalytics(); }
+  if (tab === 'analytiques') { btqaLoadAnalytics(); btqaLoadAvis(); }
 }
 
 // ── Analytiques ──────────────────────────────────────────────
