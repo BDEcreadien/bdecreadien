@@ -6,7 +6,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 
 ## 2026-12-08 — Page « Merci de ta commande » (carte du merch)
 
-- `merci.html` (adresse `/merci`, noindex) : photo `assets/merci-commande.webp` sur fond carton avec rubans aux couleurs du BDE
+- `merci.html` (adresse `/merci`, noindex) : photo `assets/merci-commande.webp`, décor de l'en-tête de la boutique (fond sombre, halos, anneaux, produits `assets/hero-prod-*`). La boutique n'a pas été modifiée
 - Destination à mettre sur le QR `merch` (admin > QR codes) : `https://bdecreadien.fr/merci`
 
 ## 2026-12-08 — Boutique : case Carte et envoi aux commandes prêtes
