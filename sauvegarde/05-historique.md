@@ -9,7 +9,7 @@ Consulter `git log --oneline` pour l'historique commit exact.
 - SQL 083 (appliquée) : `boutique_commandes.carte_at / carte_par` ; colonne « Carte » dans Préparation, commandes de plus de 53 € grisées
 - La case Carte remplace le statut par article : elle seule compte les commandes prêtes (`emballe_at` n'est plus utilisé)
 - Onglet Commandes : « Livraison → Récupérable » remplacé par « Cartes cochées → Récupérable » (mail seulement aux commandes cochées)
-- Avis après remise : SQL 084, page `avis.html`, résultats dans Analytiques. **Envoi coupé** (72 mails partis) : pour réactiver, déployer `avis-boutique` (`--no-verify-jwt`) et reprogrammer pg_cron
+- Avis après remise : SQL 084, page `avis.html`, résultats dans Analytiques. Envoi **actif** depuis le 2026-12-08 (nouveau design validé) : fonction `avis-boutique` (`--no-verify-jwt`), pg_cron toutes les 10 min
 
 ## 2026-12-07 — QR codes dynamiques multiples + fiches de préparation
 
