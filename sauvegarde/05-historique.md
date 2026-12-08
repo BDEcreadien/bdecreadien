@@ -4,6 +4,11 @@ Ordre chronologique inverse (plus récent en haut).
 
 Consulter `git log --oneline` pour l'historique commit exact.
 
+## 2026-12-08 — Page « Merci de ta commande » (carte du merch)
+
+- `merci.html` (adresse `/merci`, noindex) : photo `assets/merci-commande.webp` sur fond carton avec rubans aux couleurs du BDE
+- Destination à mettre sur le QR `merch` (admin > QR codes) : `https://bdecreadien.fr/merci`
+
 ## 2026-12-08 — Boutique : case Carte et envoi aux commandes prêtes
 
 - SQL 083 (appliquée) : `boutique_commandes.carte_at / carte_par` ; colonne « Carte » dans Préparation, commandes de plus de 53 € grisées
