@@ -169,6 +169,7 @@ function prepaCarteQui(c) {
   return btqaWhoEsc(c.carte_par || '') + ' · ' + new Date(c.carte_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 function prepaCartePatch(c) {
+  btqaUpdateBulkBar(); // le bouton « Cartes cochées » suit les cases
   const box = document.querySelector(`#prepa-table input[data-carte="${c.id}"]`);
   if (!box) return;
   box.checked = !!c.carte_at;

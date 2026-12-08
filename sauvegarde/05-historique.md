@@ -4,6 +4,11 @@ Ordre chronologique inverse (plus récent en haut).
 
 Consulter `git log --oneline` pour l'historique commit exact.
 
+## 2026-12-08 — Boutique : case Carte et envoi aux commandes prêtes
+
+- SQL 083 (appliquée) : `boutique_commandes.carte_at / carte_par` ; colonne « Carte » dans Préparation, commandes de plus de 53 € grisées
+- Onglet Commandes : « Livraison → Récupérable » remplacé par « Cartes cochées → Récupérable » (mail seulement aux commandes cochées)
+
 ## 2026-12-07 — QR codes dynamiques multiples + fiches de préparation
 
 - `/qr/<lien>` : table `qr_codes` + fonction `qr_resoudre` (migrations 081, 082), `functions/qr/[slug].js`, admin `js/admin/qr.js` (lien choisi, logo, export PNG/SVG/PDF)

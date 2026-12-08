@@ -1919,7 +1919,7 @@
       <span style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#460186;flex-shrink:0">Passer en masse :</span>
       <button id="btqa-bulk-production" onclick="btqaBulk('payee','production')" style="padding:7px 16px;background:linear-gradient(135deg,#460186,#6b0070);color:white;border:none;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:none">🏭 Payées → Production <span id="btqa-bulk-count-production" style="opacity:.7"></span></button>
       <button id="btqa-bulk-livraison" onclick="btqaBulk('production','livraison')" style="padding:7px 16px;background:linear-gradient(135deg,#D2396D,#ff5500);color:white;border:none;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:none">🚚 Production → Livraison <span id="btqa-bulk-count-livraison" style="opacity:.7"></span></button>
-      <button id="btqa-bulk-confirmee" onclick="btqaBulk('livraison','confirmee')" style="padding:7px 16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:none">✅ Livraison → Récupérable <span id="btqa-bulk-count-confirmee" style="opacity:.7"></span></button>
+      <button id="btqa-bulk-confirmee" onclick="btqaBulk('livraison','confirmee')" style="padding:7px 16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:none">✅ Cartes cochées → Récupérable <span id="btqa-bulk-count-confirmee" style="opacity:.7"></span></button>
       <button id="btqa-btn-relance" onclick="btqaRelanceCommandes()" style="padding:7px 16px;background:white;color:#460186;border:1.5px solid #d0c4ff;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-left:auto">📧 Relancer les paniers</button>
     </div>
     <div class="btqa-table-wrap" id="btqa-table-wrap">
@@ -11276,7 +11276,7 @@ async function btqaRenvoyerMailFiche(id, btn) {
 }
 function btqaUpdateBulkBar() {
   const counts = { payee: 0, production: 0, livraison: 0 };
-  (_btqaCommandes || []).forEach(c => { if (counts[c.statut] !== undefined) counts[c.statut]++; });
+  (_btqaCommandes || []).forEach(c => { if (counts[c.statut] !== undefined && (c.statut !== 'livraison' || c.carte_at)) counts[c.statut]++; });
   const map = { production: 'payee', livraison: 'production', confirmee: 'livraison' };
   for (const [target, source] of Object.entries(map)) {
     const btn = document.getElementById(`btqa-bulk-${target}`);
@@ -11302,10 +11302,20 @@ async function btqaEnvoyerMailEtape(payload) {
 let _btqaBulkRunning = false;
 async function btqaBulk(from, to) {
   if (_btqaBulkRunning) return;
-  const targets = (_btqaCommandes || []).filter(c => c.statut === from);
+  let targets = (_btqaCommandes || []).filter(c => c.statut === from);
+  const cartes = to === 'confirmee';
+  if (cartes) {
+    // Seules les commandes à la case Carte cochée sont prêtes. Relu en base : un autre membre a pu cocher ou décocher
+    const { data, error } = await window.Auth.sb.from('boutique_commandes').select('id').eq('statut', from).not('carte_at', 'is', null).range(0, 4999);
+    if (error) { alert('Impossible de lire les cases Carte : ' + error.message); return; }
+    if (_btqaBulkRunning) return;
+    const ids = new Set(data.map(r => r.id));
+    targets = (_btqaCommandes || []).filter(c => ids.has(c.id));
+  }
   if (!targets.length) return;
   const label = _btqaEtapeLabels[to] || to;
-  if (!confirm(`Passer ${targets.length} commande(s) en "${label}" ? Un e-mail sera envoyé à chaque client. Garde cette page ouverte jusqu'à la fin de l'envoi.`)) return;
+  const quoi = cartes ? `${targets.length} commande(s) à la case Carte cochée` : `${targets.length} commande(s)`;
+  if (!confirm(`Passer ${quoi} en "${label}" ? Un e-mail sera envoyé à chaque client${cartes ? ', les autres ne reçoivent rien' : ''}. Garde cette page ouverte jusqu'à la fin de l'envoi.`)) return;
 
   _btqaBulkRunning = true;
   const warnLeave = e => { e.preventDefault(); e.returnValue = ''; };
@@ -11320,7 +11330,9 @@ async function btqaBulk(from, to) {
     for (const [i, c] of targets.entries()) {
       btn.textContent = `Envoi ${i + 1} / ${targets.length}…`;
       // Statut changé avant l'envoi, seulement s'il n'a pas bougé : évite les doublons
-      const { data, error } = await sb.from('boutique_commandes').update({ statut: to }).eq('id', c.id).eq('statut', from).select('id');
+      let maj = sb.from('boutique_commandes').update({ statut: to }).eq('id', c.id).eq('statut', from);
+      if (cartes) maj = maj.not('carte_at', 'is', null);
+      const { data, error } = await maj.select('id');
       if (!error && !data?.length) { skipped++; continue; }
       let ok = false;
       if (!error) {
@@ -11351,7 +11363,7 @@ async function btqaBulk(from, to) {
       failed ? `${failed} échec(s).` : '',
       remaining ? `Envoi arrêté après 5 échecs de suite : ${remaining} commande(s) non traitée(s).` : '',
       failed ? `Les commandes sans e-mail restent à leur statut précédent : reclique sur le bouton pour réessayer.` : '',
-      skipped ? `${skipped} commande(s) ignorée(s) car leur statut avait déjà changé (recharge la page).` : '',
+      skipped ? `${skipped} commande(s) ignorée(s) car leur statut ou leur case Carte avait changé (recharge la page).` : '',
       stuck.length ? `Attention, passées en "${label}" sans e-mail : ${stuck.join(', ')}.` : '',
     ].filter(Boolean).join('\n'));
   }
@@ -13489,6 +13501,6 @@ function btqaStatutLabel(s) {
 }
 </script>
 <script src="js/admin/qr.js?v=6"></script>
-<script src="js/admin/boutique-prepa.js?v=7"></script>
+<script src="js/admin/boutique-prepa.js?v=8"></script>
 </body>
 </html>
