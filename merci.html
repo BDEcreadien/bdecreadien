@@ -44,12 +44,10 @@
 
     main { position:relative; z-index:2; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:36px 16px calc(36px + env(safe-area-inset-bottom)); }
     .pretitre { font:700 clamp(13px, 3.6vw, 19px) 'Barlow Condensed', sans-serif; letter-spacing:4px; text-transform:uppercase; color:rgba(255,255,255,.55); animation:monte .8s .1s both; }
-    h1 { font:400 clamp(84px, 17vw, 168px)/.9 'Bebas Neue', sans-serif; letter-spacing:3px; margin-top:8px; color:transparent;
-      background:linear-gradient(135deg, #fff 0%, #e8c0ff 30%, #ffaad0 60%, #ff9060 100%); -webkit-background-clip:text; background-clip:text; animation:monte .8s .25s both; }
     .sous { font:600 clamp(15px, 4.2vw, 19px) 'Barlow Condensed', sans-serif; color:rgba(255,255,255,.72); letter-spacing:1px; margin-top:6px; animation:monte .8s .4s both; }
     @keyframes monte { from { opacity:0; transform:translateY(22px); } }
 
-    .photo { display:block; width:min(880px, 100%, max(480px, (100dvh - 360px) * 1.78)); margin-top:28px; padding:6px; border-radius:22px;
+    .photo { display:block; width:min(980px, 100%, max(480px, (100dvh - 230px) * 1.78)); margin-top:28px; padding:6px; border-radius:22px;
       background:linear-gradient(135deg, #460186, #D2396D 55%, #FF741F); box-shadow:0 0 60px rgba(210,57,109,.45), 0 30px 70px rgba(0,0,0,.55); animation:monte .9s .55s both; }
     .photo img { display:block; width:100%; height:auto; border-radius:17px; }
     .conseil { display:none; margin-top:18px; font:700 20px 'Barlow Condensed', sans-serif; letter-spacing:1px; padding:12px 22px; border-radius:30px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); animation:monte .9s .7s both; }
@@ -78,10 +76,9 @@
 
   <main>
     <p class="pretitre">BDE CREAD LYON · 2026-2027</p>
-    <h1>Merci !</h1>
     <p class="sous">Merch officiel · Préparé par le BDE</p>
     <a class="photo" href="/assets/merci-commande.webp" aria-label="Voir la photo en grand">
-      <img src="/assets/merci-commande.webp" srcset="/assets/merci-commande-1000.webp 1000w, /assets/merci-commande.webp 2000w" sizes="(max-width:912px) 100vw, 880px"
+      <img src="/assets/merci-commande.webp" srcset="/assets/merci-commande-1000.webp 1000w, /assets/merci-commande.webp 2000w" sizes="(max-width:1012px) 100vw, 980px"
            width="2000" height="1125" alt="Merci de ta commande ! Un conseil, garde bien cette carte. L'équipe du BDE au milieu des colis de merch.">
     </a>
     <p class="conseil">Un conseil, garde bien cette carte...</p>
