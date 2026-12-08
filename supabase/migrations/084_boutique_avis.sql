@@ -47,9 +47,4 @@ end $$;
 grant execute on function public.boutique_avis_lire(uuid) to anon, authenticated;
 grant execute on function public.boutique_avis_deposer(uuid, int, text) to anon, authenticated;
 
--- Toutes les 10 minutes, la base appelle la fonction d'envoi (sans secret : elle n'envoie que les mails dus, une seule fois)
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
-select cron.unschedule('avis-boutique') where exists (select 1 from cron.job where jobname = 'avis-boutique');
-select cron.schedule('avis-boutique', '*/10 * * * *',
-  $$ select net.http_post(url := 'https://zgscyfpqwbmwemzqtvpx.supabase.co/functions/v1/avis-boutique') $$);
+-- Envoi automatique désactivé le 2026-12-08 (à vérifier avant) : ni tâche pg_cron, ni fonction `avis-boutique` déployée
