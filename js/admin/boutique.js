@@ -2672,10 +2672,11 @@ async function btqaLookupById(id) {
     </div>
     ${btqaMailBlock(data)}
     ${['confirmee','payee'].includes(data.statut) ? `<button class="btn-save" style="width:100%;font-size:15px;padding:14px" onclick="btqaRemettreNum('${data.id}')">Confirmer la remise</button>` : ''}
-    ${data.statut === 'remise' ? '<div style="text-align:center;padding:10px;background:#e0e7ff;border-radius:10px;color:#3730a3;font-weight:700;font-size:14px">Commande deja remise</div>' : ''}
+    ${data.statut === 'remise' ? `<div id="btqa-remis-info2-${data.id}" style="text-align:center;padding:10px;background:#e0e7ff;border-radius:10px;color:#3730a3;font-weight:700;font-size:14px">Commande deja remise</div>` : ''}
     ${data.statut === 'en_attente' ? '<div style="text-align:center;padding:10px;background:#fef3c7;border-radius:10px;color:#92400e;font-weight:700;font-size:14px">Paiement pas encore confirme</div>' : ''}
     <button onclick="if(_btqaListBackHTML){document.getElementById('btqa-r-result').innerHTML=_btqaListBackHTML;_btqaListBackHTML=null}" style="margin-top:12px;width:100%;padding:10px;background:white;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;font-weight:600;color:#666;cursor:pointer">← Retour à la liste</button>
   `;
+  if (data.statut === 'remise') btqaQuiARemis(data.id).then(q => { const el = document.getElementById('btqa-remis-info2-' + data.id); if (el && q) el.innerHTML = `Remise par ${q}`; });
 }
 async function btqaRemettreNum(id) {
   await btqaRemettre(id);
