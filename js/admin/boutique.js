@@ -2354,9 +2354,10 @@ async function btqaLookup() {
     </div>
     ${btqaMailBlock(data)}
     ${['confirmee','payee'].includes(data.statut) ? `<button class="btn-save" style="width:100%;font-size:15px;padding:14px" onclick="btqaRemettreNum('${data.id}')">Confirmer la remise</button>` : ''}
-    ${data.statut === 'remise' ? '<div style="text-align:center;padding:10px;background:#e0e7ff;border-radius:10px;color:#3730a3;font-weight:700;font-size:14px">Commande deja remise</div>' : ''}
+    ${data.statut === 'remise' ? `<div id="btqa-remis-info-${data.id}" style="text-align:center;padding:10px;background:#e0e7ff;border-radius:10px;color:#3730a3;font-weight:700;font-size:14px">Commande deja remise</div>` : ''}
     ${data.statut === 'en_attente' ? '<div style="text-align:center;padding:10px;background:#fef3c7;border-radius:10px;color:#92400e;font-weight:700;font-size:14px">Paiement pas encore confirme</div>' : ''}
   `;
+  if (data.statut === 'remise') btqaQuiARemis(data.id).then(q => { const el = document.getElementById('btqa-remis-info-' + data.id); if (el && q) el.innerHTML = `Remise par ${q}`; });
 }
 
 // ── Ajouter un article à une commande existante (fiche Remise) ──
