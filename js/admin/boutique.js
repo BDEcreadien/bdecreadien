@@ -1355,6 +1355,15 @@ async function btqaRemettre(id) {
   btqaFilterTable();
   showToast('Commande marquée comme remise');
 }
+// Qui a remis une commande ? Retourne "Prénom Nom · jj/mm hh:mm" ou ''
+async function btqaQuiARemis(commandeId) {
+  try {
+    const { data } = await window.Auth.sb.from('boutique_remises').select('remis_par, created_at, profils!remis_par(prenom, nom)').eq('commande_id', commandeId).order('created_at', { ascending: false }).limit(1).single();
+    if (!data?.profils) return '';
+    const d = new Date(data.created_at);
+    return `${data.profils.prenom} ${data.profils.nom} · ${d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
+  } catch { return ''; }
+}
 async function btqaDeletePanier(id) {
   const c = _btqaCommandes.find(x => x.id === id);
   if (!c || c.statut !== 'panier') return;
