@@ -1019,9 +1019,15 @@ function openAnnonceModal(a) {
   const photos = a.photos ? a.photos.map(p => p) : (photoSrc ? [photoSrc] : []);
 
   const safePhoto = safeURL(photoSrc);
+  const safePhotos = photos.map(p => safeURL(p)).filter(Boolean);
   document.getElementById('an-modal-media').innerHTML = safePhoto
     ? `<img class="an-modal-cover" src="${safePhoto}" alt="${escapeHTML(a.titre)}">`
     : `<div class="an-modal-cover-bar"></div>`;
+  const coverImg = document.querySelector('#an-modal-media .an-modal-cover');
+  if (coverImg && safePhotos.length) coverImg.addEventListener('click', () => {
+    const idx = safePhotos.indexOf(coverImg.src) !== -1 ? safePhotos.indexOf(coverImg.src) : 0;
+    openAnnonceLightbox(safePhotos, idx);
+  });
   const modalBadge = document.getElementById('an-modal-badge');
   modalBadge.className = 'annonce-badge';
   modalBadge.style.cssText = getBadgeStyle(a.categorie);
