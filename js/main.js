@@ -1063,6 +1063,43 @@ function openAnnonceModal(a) {
   document.body.style.overflow = 'hidden';
 }
 
+// Lightbox plein écran pour les photos d'annonces
+let _anLbPhotos = [], _anLbIdx = 0;
+function openAnnonceLightbox(photos, idx) {
+  _anLbPhotos = photos; _anLbIdx = idx || 0;
+  let lb = document.getElementById('an-lightbox');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'an-lightbox'; lb.className = 'an-lightbox';
+    lb.innerHTML = '<button class="an-lb-close" aria-label="Fermer">&times;</button><button class="an-lb-nav an-lb-prev" aria-label="Précédente">&#8249;</button><img alt=""><button class="an-lb-nav an-lb-next" aria-label="Suivante">&#8250;</button><div class="an-lb-count"></div>';
+    document.body.appendChild(lb);
+    lb.querySelector('.an-lb-close').addEventListener('click', closeAnnonceLightbox);
+    lb.querySelector('.an-lb-prev').addEventListener('click', () => anLbGo(-1));
+    lb.querySelector('.an-lb-next').addEventListener('click', () => anLbGo(1));
+    lb.addEventListener('click', e => { if (e.target === lb) closeAnnonceLightbox(); });
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('an-lightbox')?.classList.contains('open')) return;
+      if (e.key === 'Escape') closeAnnonceLightbox();
+      if (e.key === 'ArrowLeft') anLbGo(-1);
+      if (e.key === 'ArrowRight') anLbGo(1);
+    });
+  }
+  anLbUpdate();
+  requestAnimationFrame(() => lb.classList.add('open'));
+}
+function anLbUpdate() {
+  const lb = document.getElementById('an-lightbox'); if (!lb) return;
+  lb.querySelector('img').src = _anLbPhotos[_anLbIdx];
+  lb.querySelector('.an-lb-count').textContent = _anLbPhotos.length > 1 ? `${_anLbIdx + 1} / ${_anLbPhotos.length}` : '';
+  lb.querySelector('.an-lb-prev').style.display = _anLbPhotos.length > 1 ? '' : 'none';
+  lb.querySelector('.an-lb-next').style.display = _anLbPhotos.length > 1 ? '' : 'none';
+}
+function anLbGo(dir) { _anLbIdx = (_anLbIdx + dir + _anLbPhotos.length) % _anLbPhotos.length; anLbUpdate(); }
+function closeAnnonceLightbox() {
+  const lb = document.getElementById('an-lightbox');
+  if (lb) { lb.classList.remove('open'); setTimeout(() => lb.remove(), 200); }
+}
+
 function closeAnnonceModal() {
   const overlay = document.getElementById('an-modal-overlay');
   if (!overlay) return;
