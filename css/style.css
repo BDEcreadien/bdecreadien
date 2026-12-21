@@ -1555,7 +1555,9 @@ section {
 }
 .an-modal-meta strong { color: var(--noir); }
 .an-modal-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); gap: 0.5rem; margin-bottom: 1.5rem; }
-.an-modal-photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; }
+.an-modal-photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; cursor:pointer; transition:opacity .15s; }
+.an-modal-photos img:hover { opacity:.75; }
+.an-modal-photos img.an-thumb-active { outline:3px solid var(--violet, #460186); outline-offset:2px; }
 .an-modal-cta {
   display: flex; align-items: center; justify-content: center;
   background: var(--gradient);
