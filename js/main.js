@@ -1071,7 +1071,8 @@ function openAnnonceModal(a) {
 }
 
 // Lightbox plein écran pour les photos d'annonces
-let _anLbPhotos = [], _anLbIdx = 0;
+var _anLbPhotos = [], _anLbIdx = 0;
+window.openAnnonceLightbox = openAnnonceLightbox;
 function openAnnonceLightbox(photos, idx) {
   _anLbPhotos = photos; _anLbIdx = idx || 0;
   let lb = document.getElementById('an-lightbox');
