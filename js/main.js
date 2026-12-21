@@ -1032,11 +1032,19 @@ function openAnnonceModal(a) {
   document.getElementById('an-modal-auteur').textContent = a.auteur;
   document.getElementById('an-modal-date').textContent = a.date;
   const photosEl = document.getElementById('an-modal-photos');
-  photosEl.innerHTML = photos.length > 1 ? photos.map(p => {
+  photosEl.innerHTML = photos.length > 1 ? photos.map((p, i) => {
     const safeP = safeURL(p);
-    return safeP ? `<img src="${safeP}" alt="${escapeHTML(a.titre)}" loading="lazy">` : '';
+    return safeP ? `<img src="${safeP}" alt="${escapeHTML(a.titre)}" loading="lazy" class="${i === 0 ? 'an-thumb-active' : ''}">` : '';
   }).join('') : '';
   photosEl.style.display = photos.length > 1 ? 'grid' : 'none';
+  photosEl.querySelectorAll('img').forEach(thumb => {
+    thumb.addEventListener('click', () => {
+      const cover = document.querySelector('#an-modal-media .an-modal-cover');
+      if (cover) cover.src = thumb.src;
+      photosEl.querySelectorAll('img').forEach(t => t.classList.remove('an-thumb-active'));
+      thumb.classList.add('an-thumb-active');
+    });
+  });
   const wrap = document.getElementById('an-modal-cta-wrap');
   if (wrap) {
     const methods = parseContactMethods(a.contact);
