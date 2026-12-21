@@ -1093,7 +1093,7 @@ function openAnnonceLightbox(photos, idx) {
     });
   }
   anLbUpdate();
-  requestAnimationFrame(() => lb.classList.add('open'));
+  requestAnimationFrame(() => { void lb.offsetHeight; lb.classList.add('open'); });
 }
 function anLbUpdate() {
   const lb = document.getElementById('an-lightbox'); if (!lb) return;
