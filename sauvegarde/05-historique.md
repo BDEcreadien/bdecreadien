@@ -4,6 +4,13 @@ Ordre chronologique inverse (plus récent en haut).
 
 Consulter `git log --oneline` pour l'historique commit exact.
 
+## 2026-12-30 : admin v2 devient l'admin
+
+- `admin.html` est désormais l'ancienne version v2 (modules `js/admin/*.js`). Plus de double saisie des changements
+- L'ancien admin est gardé en secours dans `admin-ancien.html` (noindex), à supprimer après quelques semaines sans problème
+- `/admin-v2` redirige vers `/admin`
+- La page Finances reste l'ancienne (libellée « ancienne version ») ; la nouvelle est à finir ensuite
+
 ## 2026-12-08 — Détail des scans de QR codes
 
 - Migration 085 (appliquée) : table `qr_scans` (date, appareil, ville approximative, identifiant aléatoire du téléphone via le cookie `qrv`, aucune adresse IP), remplie par `qr_resoudre`

@@ -15,7 +15,7 @@
     console.log('[admin] auto-logout:', reason);
     try { sessionStorage.removeItem('bde_admin_token'); } catch (_) {}
     if (window.Auth && Auth.logout) Auth.logout();
-    else window.location.href = '/connexion.html?next=/admin-v2&expired=1';
+    else window.location.href = '/connexion.html?next=/admin.html&expired=1';
   }
 
   function resetInactivity() {
@@ -42,7 +42,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     return;
   }
   const ok = await Auth.requireRole('membre');
-  if (!ok) return; // redirect vers /connexion.html?next=/admin-v2
+  if (!ok) return; // redirect vers /connexion.html?next=/admin.html
 
   const profil = await Auth.getProfil();
   document.getElementById('screen-auth-check').style.display = 'none';

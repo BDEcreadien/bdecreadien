@@ -31,3 +31,7 @@
 /admin/parametres        /admin.html?page=parametres        200
 /admin/qr                /admin.html?page=qr                200
 /admin/planning-perso    /mon-espace#me-planning            302
+
+# Ancienne adresse de test, remplacée par /admin
+/admin-v2        /admin  302
+/admin-v2.html   /admin  302
