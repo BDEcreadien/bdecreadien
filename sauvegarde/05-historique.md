@@ -4,6 +4,13 @@ Ordre chronologique inverse (plus récent en haut).
 
 Consulter `git log --oneline` pour l'historique commit exact.
 
+## 2027-01-01 : Trésorerie, analyses, contrôle et bilans
+
+- `js/admin/tresorerie-plus.js` : onglets Analyses et Contrôle (anomalies + comparaison avec un relevé bancaire CSV lu dans le navigateur, jamais envoyé), bilans PDF, création de l'événement saisi dans une transaction
+- Corrigé : dates décalées d'un jour (`toISOString` en heure de Paris) dans la période et le solde ; « Ajouter un récurrent » enregistrait une transaction normale
+- Les récurrents ne sont pas comptés dans le solde (signalé dans Contrôle)
+- Ne jamais mettre un relevé bancaire dans le dépôt (public)
+
 ## 2027-01-01 : Trésorerie v2 activée
 
 - La carte « Finances » de l'admin ouvre désormais `/finances-v2` (page autonome avec sidebar, 8 sections)
