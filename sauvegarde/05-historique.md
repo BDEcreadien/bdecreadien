@@ -4,12 +4,18 @@ Ordre chronologique inverse (plus récent en haut).
 
 Consulter `git log --oneline` pour l'historique commit exact.
 
+## 2027-01-01 : Trésorerie v2 activée
+
+- La carte « Finances » de l'admin ouvre désormais `/finances-v2` (page autonome avec sidebar, 8 sections)
+- L'ancienne section finances retirée de `admin.html`, `js/admin/finances.js` n'est plus chargé
+- `boot.js` : la carte est trouvée par `id="page-card-finances"` (plus par onclick)
+- Bouton « Retour admin » dans la sidebar de finances-v2
+
 ## 2026-12-30 : admin v2 devient l'admin
 
 - `admin.html` est désormais l'ancienne version v2 (modules `js/admin/*.js`). Plus de double saisie des changements
 - L'ancien admin est gardé en secours dans `admin-ancien.html` (noindex), à supprimer après quelques semaines sans problème
 - `/admin-v2` redirige vers `/admin`
-- La page Finances reste l'ancienne (libellée « ancienne version ») ; la nouvelle est à finir ensuite
 
 ## 2026-12-08 — Détail des scans de QR codes
 
