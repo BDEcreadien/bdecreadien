@@ -532,6 +532,12 @@ a{text-decoration:none;color:inherit}
         <div class="sb-item" data-sec="budget" onclick="showSec('budget')">
           <span class="sb-item-icon">🎯</span> Budget
         </div>
+        <div class="sb-item" data-sec="analyses" onclick="showSec('analyses')">
+          <span class="sb-item-icon">🔎</span> Analyses
+        </div>
+        <div class="sb-item" data-sec="controle" onclick="showSec('controle')">
+          <span class="sb-item-icon">✅</span> Contrôle
+        </div>
         <div class="sb-item" data-sec="evenements" onclick="showSec('evenements')">
           <span class="sb-item-icon">🎉</span> Événements
         </div>
@@ -742,7 +748,7 @@ a{text-decoration:none;color:inherit}
       <div id="sec-rapport" class="section">
         <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
           <div style="font-size:13px;color:var(--text2);flex:1">Analyse de rentabilité sur toute l'histoire financière du BDE.</div>
-          <button class="btn btn-primary" onclick="exportRapportPDF()">📄 Exporter PDF</button>
+          <button class="btn btn-primary" onclick="exportPDF('year')">📄 Exporter PDF</button>
         </div>
         <div class="card" style="margin-bottom:16px">
           <div class="card-header"><div class="card-title">Rentabilité par activité</div><span style="font-size:12px;color:var(--text2)">Toutes périodes</span></div>
@@ -827,6 +833,24 @@ a{text-decoration:none;color:inherit}
         </div>
       </div>
 
+      <div id="sec-analyses" class="section">
+        <div id="analyses-container"></div>
+      </div>
+
+      <div id="sec-controle" class="section">
+        <div class="card" style="margin-bottom:16px;padding:20px">
+          <div class="card-title" style="margin-bottom:6px">Comparer avec le compte en banque</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:14px">Exporte tes opérations en CSV depuis le site de ta banque. Le fichier est lu sur ton appareil, il n'est envoyé nulle part.</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+            <label class="btn btn-primary">Importer le relevé (CSV)<input type="file" accept=".csv,.txt,.tsv" onchange="importerReleve(this)" hidden></label>
+            <div><label class="form-label">Solde réel du compte (€)</label><input class="form-input" id="ctl-solde" inputmode="decimal" placeholder="0,00" oninput="comparerSolde()"></div>
+            <div><label class="form-label">À la date du</label><input class="form-input" id="ctl-date" type="date" onchange="comparerSolde()"></div>
+          </div>
+          <div id="ctl-ecart"></div>
+        </div>
+        <div id="ctl-resultats"></div>
+      </div>
+
       <!-- ── Événements ─────────────────────────────────────── -->
       <div id="sec-evenements" class="section">
         <div id="events-container"></div>
@@ -895,7 +919,7 @@ a{text-decoration:none;color:inherit}
     </div>
     <div class="form-group">
       <label class="form-label">Événement</label>
-      <input class="form-input" id="f-evenement" type="text" placeholder="Ex : Soirée SIX, Sortie laser…" list="events-datalist" autocomplete="off">
+      <input class="form-input" id="f-evenement" type="text" placeholder="Ex : Soirée SIX, Sortie laser…" list="events-datalist" autocomplete="off" oninput="indiceEvenement()"><div id="f-evenement-hint" style="font-size:12px;color:var(--accent);margin-top:4px"></div>
       <datalist id="events-datalist"></datalist>
     </div>
     <div class="form-group">
@@ -1237,8 +1261,8 @@ function shiftMonth(delta) {
 
 function applyPeriodFilter() {
   if (!_dateStart || !_dateEnd) return;
-  const s = _dateStart.toISOString().slice(0, 10);
-  const e = _dateEnd.toISOString().slice(0, 10);
+  const s = evYmd(_dateStart);
+  const e = evYmd(_dateEnd);
   _period = _all.filter(t => t.date >= s && t.date <= e);
 }
 
@@ -1263,6 +1287,9 @@ function renderAll() {
   renderRecur();
   renderEvenements();
   renderExportPreview();
+  renderAnalyses();
+  renderControle();
+  comparerSolde();
 }
 
 // ── KPIs ──────────────────────────────────────────────────────────
@@ -1273,7 +1300,7 @@ function renderKPIs() {
 
   // Solde cumulatif (depuis debut année scolaire jusqu'à fin de période)
   const sy   = getSchoolYearBounds();
-  const eDateStr = _dateEnd ? _dateEnd.toISOString().slice(0, 10) : sy.end;
+  const eDateStr = _dateEnd ? evYmd(_dateEnd) : sy.end;
   const cumul = _all.filter(t => t.date >= sy.start && t.date <= eDateStr)
     .reduce((s, t) => s + Number(t.montant), 0);
   const solde = _soldeInitial + cumul;
@@ -1282,8 +1309,8 @@ function renderKPIs() {
   const diff = _dateEnd - _dateStart;
   const prevEnd   = new Date(_dateStart - 1);
   const prevStart = new Date(_dateStart - diff - 86400000);
-  const pStr = prevStart.toISOString().slice(0,10);
-  const pEStr= prevEnd.toISOString().slice(0,10);
+  const pStr = evYmd(prevStart);
+  const pEStr= evYmd(prevEnd);
   const prev = _all.filter(t => t.date >= pStr && t.date <= pEStr);
   const prevRec = prev.filter(t => Number(t.montant) > 0).reduce((s, t) => s + Number(t.montant), 0);
   const prevDep = prev.filter(t => Number(t.montant) < 0).reduce((s, t) => s + Math.abs(Number(t.montant)), 0);
@@ -1297,7 +1324,7 @@ function renderKPIs() {
     return (neg ? -1 : 1) * parseFloat(t.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
   });
   grid.innerHTML = [
-    kpiCard('Solde actuel', solde, '💰', 'indigo', null, null, ''),
+    kpiCard('Solde fin de période', solde, '💰', 'indigo', null, null, ''),
     kpiCard('Recettes', rec, '📈', 'green', 'gain', rec - prevRec, 'vs période préc.'),
     kpiCard('Dépenses', dep, '📉', 'red', 'dep', dep - prevDep, 'vs période préc.', true),
     kpiCard('Résultat net', net, '📊', net >= 0 ? 'green' : 'red', net >= 0 ? 'gain' : 'dep', null, ''),
@@ -1671,6 +1698,8 @@ function openRecurDrawer(id) {
   document.getElementById('drawer-title').textContent = id ? 'Modifier récurrent' : 'Nouveau récurrent';
   _recurDrawerMode = 'recur';
   _recurEditId = id || null;
+  _editId = null;
+  resetDrawer();
   if (id) {
     const r = _recur.find(x => x.id === id);
     if (r) {
@@ -1683,11 +1712,11 @@ function openRecurDrawer(id) {
       document.getElementById('f-notes').value    = r.notes || '';
       document.getElementById('f-date').value     = r.date_debut;
     }
-  } else {
-    resetDrawer();
-    document.getElementById('drawer-save-btn').textContent = 'Enregistrer récurrent';
   }
-  openDrawer();
+  document.getElementById('drawer-save-btn').textContent = 'Enregistrer récurrent';
+  document.getElementById('drawer-delete-btn').style.display = 'none';
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
 }
 
 async function saveRecur() {
@@ -1795,124 +1824,6 @@ function renderRapportMois() {
   }).join('');
 }
 
-function exportRapportPDF() {
-  const { jsPDF } = window.jspdf;
-  const doc  = new jsPDF();
-  const org  = 'BDE CREAD Lyon';
-  const now  = new Date().toLocaleDateString('fr-FR');
-  const sy   = getSchoolYearBounds();
-
-  // Header
-  doc.setFillColor(37,99,235);
-  doc.rect(0,0,210,32,'F');
-  doc.setTextColor(255,255,255);
-  doc.setFontSize(18); doc.setFont('helvetica','bold');
-  doc.text('RAPPORT FINANCIER', 14, 13);
-  doc.setFontSize(10); doc.setFont('helvetica','normal');
-  doc.text(`${org} · Année ${sy.start.slice(0,4)}–${sy.end.slice(0,4)}`, 14, 22);
-  doc.text(`Généré le ${now}`, 160, 22);
-  doc.setTextColor(0,0,0);
-
-  // KPIs globaux
-  const totalRec = _all.filter(t=>Number(t.montant)>0).reduce((s,t)=>s+Number(t.montant),0);
-  const totalDep = _all.filter(t=>Number(t.montant)<0).reduce((s,t)=>s+Math.abs(Number(t.montant)),0);
-  const net = totalRec - totalDep;
-  const soldeActuel = _soldeInitial + _all.reduce((s,t)=>s+Number(t.montant),0);
-
-  doc.setFillColor(240,245,255); doc.rect(14,38,86,24,'F');
-  doc.setFillColor(240,255,244); doc.rect(108,38,86,24,'F');
-  doc.setTextColor(100,116,139); doc.setFontSize(8); doc.setFont('helvetica','normal');
-  doc.text('TOTAL RECETTES', 16,44); doc.text('TOTAL DÉPENSES', 110,44);
-  doc.setFont('helvetica','bold'); doc.setFontSize(13);
-  doc.setTextColor(22,163,74); doc.text('+'+formatEur(totalRec), 16,55);
-  doc.setTextColor(220,38,38); doc.text('−'+formatEur(totalDep), 110,55);
-  doc.setTextColor(0,0,0);
-
-  // Rentabilité par activité
-  doc.setFontSize(12); doc.setFont('helvetica','bold');
-  doc.text('Rentabilité par activité', 14, 74);
-
-  const actData = {};
-  for (const t of _all) {
-    const cat = t.categorie || 'autre';
-    if (!actData[cat]) actData[cat] = { rec:0, dep:0 };
-    const v = Number(t.montant);
-    if (v>0) actData[cat].rec += v; else actData[cat].dep += Math.abs(v);
-  }
-  const actRows = Object.entries(actData)
-    .filter(([k]) => CATEGORIES[k])
-    .sort((a,b) => (b[1].rec+b[1].dep)-(a[1].rec+a[1].dep))
-    .map(([cat,d]) => {
-      const net = d.rec - d.dep;
-      return [
-        CATEGORIES[cat].label,
-        d.rec > 0 ? '+'+formatEur(d.rec) : '—',
-        d.dep > 0 ? '−'+formatEur(d.dep) : '—',
-        (net>=0?'+':'')+formatEur(net),
-        d.rec===0 ? 'Dépense pure' : net>=0 ? 'Rentable ✓' : 'Déficitaire ✗'
-      ];
-    });
-
-  doc.autoTable({
-    startY: 78,
-    head: [['Activité','Recettes','Dépenses','Résultat','Statut']],
-    body: actRows,
-    styles: { fontSize:9, cellPadding:3 },
-    headStyles: { fillColor:[37,99,235], textColor:255, fontStyle:'bold' },
-    alternateRowStyles: { fillColor:[248,250,252] },
-    columnStyles: { 1:{halign:'right'}, 2:{halign:'right'}, 3:{halign:'right',fontStyle:'bold'} },
-    didParseCell: d => {
-      if (d.column.index===3 && d.section==='body') {
-        const v = parseFloat(d.cell.raw.replace(/[^0-9.,−-]/g,'').replace('−','-').replace(',','.'));
-        d.cell.styles.textColor = v<0 ? [220,38,38] : [22,163,74];
-      }
-      if (d.column.index===4 && d.section==='body') {
-        d.cell.styles.textColor = d.cell.raw.includes('✓') ? [22,163,74] : d.cell.raw.includes('✗') ? [220,38,38] : [100,116,139];
-      }
-    }
-  });
-
-  // Évolution mensuelle
-  const months2 = {};
-  for (const t of _all) {
-    const m = t.date.slice(0,7);
-    if (!months2[m]) months2[m] = { rec:0, dep:0 };
-    const v = Number(t.montant);
-    if (v>0) months2[m].rec+=v; else months2[m].dep+=Math.abs(v);
-  }
-  let cumul2 = _soldeInitial;
-  const moisRows = Object.keys(months2).sort().map(m => {
-    const d = months2[m];
-    const n = d.rec - d.dep;
-    cumul2 += n;
-    const [y,mo] = m.split('-');
-    const lbl = new Date(parseInt(y),parseInt(mo)-1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
-    return [lbl.charAt(0).toUpperCase()+lbl.slice(1), '+'+formatEur(d.rec), '−'+formatEur(d.dep), (n>=0?'+':'')+formatEur(n), formatEur(cumul2)];
-  });
-
-  const y2 = doc.lastAutoTable.finalY + 10;
-  doc.setFontSize(12); doc.setFont('helvetica','bold');
-  doc.text('Évolution mensuelle', 14, y2);
-  doc.autoTable({
-    startY: y2+4,
-    head: [['Mois','Recettes','Dépenses','Net','Solde cumulé']],
-    body: moisRows,
-    styles: { fontSize:9, cellPadding:3 },
-    headStyles: { fillColor:[37,99,235], textColor:255, fontStyle:'bold' },
-    alternateRowStyles: { fillColor:[248,250,252] },
-    columnStyles: { 1:{halign:'right'}, 2:{halign:'right'}, 3:{halign:'right',fontStyle:'bold'}, 4:{halign:'right',fontStyle:'bold'} },
-    didParseCell: d => {
-      if (d.column.index===3 && d.section==='body') {
-        const v = parseFloat(d.cell.raw.replace(/[^0-9.,−-]/g,'').replace('−','-').replace(',','.'));
-        d.cell.styles.textColor = v<0 ? [220,38,38] : [22,163,74];
-      }
-    }
-  });
-
-  doc.save(`rapport-bde-${sy.start.slice(0,4)}-${sy.end.slice(0,4)}.pdf`);
-  toast('Rapport PDF généré', 'success');
-}
-
 // ── Paramètres ────────────────────────────────────────────────────
 function initParams() {
   document.getElementById('params-solde').value = _soldeInitial > 0 ? _soldeInitial.toFixed(2) : '';
@@ -1959,6 +1870,7 @@ function openDrawer(id) {
       document.getElementById('f-fournisseur').value = t.fournisseur || '';
       _txEvPrefill = _allEvenements.find(e => e.id === evOwnerId(t))?.titre || t.evenement || '';
       document.getElementById('f-evenement').value   = _txEvPrefill;
+      document.getElementById('f-evenement-hint').textContent = '';
       document.getElementById('f-notes').value    = t.notes || '';
     }
   } else {
@@ -1972,11 +1884,12 @@ function resetDrawer() {
   setTxType('gain');
   document.getElementById('f-libelle').value  = '';
   document.getElementById('f-montant').value  = '';
-  document.getElementById('f-date').value     = new Date().toISOString().slice(0,10);
+  document.getElementById('f-date').value     = evYmd();
   document.getElementById('f-categorie').value= 'soiree';
   document.getElementById('f-moyen').value    = 'cb';
   document.getElementById('f-fournisseur').value = '';
   document.getElementById('f-evenement').value   = '';
+  document.getElementById('f-evenement-hint').textContent = '';
   document.getElementById('f-notes').value    = '';
 }
 
@@ -2020,7 +1933,7 @@ async function saveTx() {
   const eventChanged = !_editId || evtName !== _txEvPrefill;
   if (eventChanged) {
     payload.evenement = evtName || null;
-    payload.finance_evenement_id = _allEvenements.find(e => evKey(e.titre) === evKey(evtName))?.id || null;
+    payload.finance_evenement_id = evtName ? await trouverOuCreerEvenement(evtName, date, cat) : null;
   }
   const btn = document.getElementById('drawer-save-btn');
   btn.disabled = true;
@@ -2435,81 +2348,6 @@ function exportCSV() {
   toast('CSV téléchargé', 'success');
 }
 
-function exportPDF(type) {
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-  const period = fmtPeriodLabel();
-  const org    = 'BDE CREAD Lyon';
-  const now    = new Date().toLocaleDateString('fr-FR');
-
-  // Header
-  doc.setFillColor(37, 99, 235);
-  doc.rect(0, 0, 210, 32, 'F');
-  doc.setTextColor(255,255,255);
-  doc.setFontSize(18); doc.setFont('helvetica','bold');
-  doc.text('BILAN FINANCIER', 14, 13);
-  doc.setFontSize(10); doc.setFont('helvetica','normal');
-  doc.text(`${org} · ${period}`, 14, 22);
-  doc.text(`Généré le ${now}`, 160, 22);
-  doc.setTextColor(0,0,0);
-
-  // KPI summary
-  const rec = _period.filter(t=>Number(t.montant)>0).reduce((s,t)=>s+Number(t.montant),0);
-  const dep = _period.filter(t=>Number(t.montant)<0).reduce((s,t)=>s+Math.abs(Number(t.montant)),0);
-  const net = rec - dep;
-
-  doc.setFontSize(10); doc.setFont('helvetica','bold');
-  doc.setFillColor(240,245,255); doc.rect(14, 38, 55, 24, 'F');
-  doc.setFillColor(240,255,244); doc.rect(77, 38, 55, 24, 'F');
-  doc.setFillColor(net>=0?240:255, net>=0?255:242, net>=0?244:242); doc.rect(140, 38, 56, 24, 'F');
-  doc.setTextColor(100,116,139); doc.setFont('helvetica','normal'); doc.setFontSize(8);
-  doc.text('RECETTES', 16, 44); doc.text('DÉPENSES', 79, 44); doc.text('RÉSULTAT NET', 142, 44);
-  doc.setFont('helvetica','bold'); doc.setFontSize(13);
-  doc.setTextColor(22,163,74);  doc.text('+'+formatEur(rec), 16, 55);
-  doc.setTextColor(220,38,38);  doc.text('−'+formatEur(dep), 79, 55);
-  doc.setTextColor(net>=0?22:220, net>=0?163:38, net>=0?74:38); doc.text((net>=0?'+':'')+formatEur(net), 142, 55);
-  doc.setTextColor(0,0,0);
-
-  // Table
-  const tableData = _period
-    .sort((a,b) => a.date.localeCompare(b.date))
-    .map(t => [
-      fmtDate(t.date),
-      t.libelle,
-      CATEGORIES[t.categorie]?.label || t.categorie,
-      MOYEN_LABELS[t.moyen_paiement] || t.moyen_paiement,
-      (Number(t.montant) >= 0 ? '+' : '') + formatEur(Number(t.montant)),
-    ]);
-
-  doc.autoTable({
-    startY: 70,
-    head: [['Date', 'Libellé', 'Catégorie', 'Moyen', 'Montant']],
-    body: tableData,
-    styles: { fontSize:9, cellPadding:3 },
-    headStyles: { fillColor:[37,99,235], textColor:255, fontStyle:'bold' },
-    alternateRowStyles: { fillColor:[248,250,252] },
-    columnStyles: { 4:{ halign:'right', fontStyle:'bold' } },
-    didParseCell: data => {
-      if (data.column.index === 4 && data.section === 'body') {
-        const v = parseFloat(data.cell.raw.replace(/[^0-9.−-]/g,'').replace('−','-'));
-        data.cell.styles.textColor = v < 0 ? [220,38,38] : [22,163,74];
-      }
-    }
-  });
-
-  // Footer totals
-  const finalY = doc.lastAutoTable.finalY + 6;
-  doc.setDrawColor(37,99,235); doc.setLineWidth(.5); doc.line(14, finalY, 196, finalY);
-  doc.setFont('helvetica','bold'); doc.setFontSize(10);
-  doc.text(`Total recettes : +${formatEur(rec)}`, 14, finalY+8);
-  doc.text(`Total dépenses : −${formatEur(dep)}`, 80, finalY+8);
-  doc.setTextColor(net>=0?22:220, net>=0?163:38, net>=0?74:38);
-  doc.text(`Résultat : ${net>=0?'+':''}${formatEur(net)}`, 155, finalY+8);
-
-  doc.save(`bilan-${period.replace(/[^a-z0-9]/gi,'-')}.pdf`);
-  toast('PDF généré', 'success');
-}
-
 // ── Modal ─────────────────────────────────────────────────────────
 function openModal(icon, title, desc, cb, btnLabel) {
   document.getElementById('modal-icon').textContent  = icon;
@@ -2523,7 +2361,7 @@ function closeModal() { document.getElementById('modal-overlay').classList.remov
 function confirmModalAction() { const cb = _modalCb; closeModal(); if (cb) cb(); }
 
 // ── Section nav ───────────────────────────────────────────────────
-const SEC_TITLES = { overview:'Vue d\'ensemble', journal:'Transactions', budget:'Budget', evenements:'Événements', recurrent:'Récurrents', rapport:'Rapport', export:'Export', params:'Paramètres' };
+const SEC_TITLES = { overview:'Vue d\'ensemble', journal:'Transactions', budget:'Budget', evenements:'Événements', analyses:'Analyses', controle:'Contrôle', recurrent:'Récurrents', rapport:'Rapport', export:'Export', params:'Paramètres' };
 function showSec(sec) {
   _secActive = sec;
   document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
@@ -2575,5 +2413,6 @@ function toast(msg, type='info') {
   setTimeout(() => { el.style.animation='fadeIn .2s reverse'; setTimeout(()=>el.remove(),200); }, 3000);
 }
 </script>
+<script src="js/admin/tresorerie-plus.js?v=1"></script>
 </body>
 </html>
