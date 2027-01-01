@@ -212,6 +212,11 @@ function anomalies() {
     out.push({ titre: 'Événement inexistant', texte: `« ${esc(nom)} » est saisi sur ${l.length} transaction(s)`, action: `<button class="btn btn-secondary btn-sm" data-nom="${esc(nom)}" onclick="creerDepuisControle(this.dataset.nom)">Créer</button>` });
   }
   const debutAnnee = getSchoolYearBounds().start;
+  const depots = _all.filter(t => t.date >= debutAnnee && t.categorie === 'dépot_espèce' && Number(t.montant) > 0);
+  const ventesLiquide = _all.filter(t => t.date >= debutAnnee && MOYENS_LIQUIDE.includes(t.moyen_paiement) && Number(t.montant) > 0);
+  if (depots.length && ventesLiquide.length) {
+    out.push({ titre: 'Espèces peut-être comptées deux fois', texte: `${ventesLiquide.length} recette(s) en espèces (${formatEur(somme(ventesLiquide))}) et ${depots.length} dépôt(s) d'espèces (${formatEur(somme(depots))}) sont tous comptés en recette.`, action: '' });
+  }
   for (const r of _recur) {
     out.push({ titre: 'Récurrent non compté dans le solde', texte: `${esc(r.libelle)} · ${evSigned(Number(r.montant))} par mois. Seules les transactions comptent : vérifie que chaque mois est saisi.`, action: '' });
   }
