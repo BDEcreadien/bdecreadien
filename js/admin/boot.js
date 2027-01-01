@@ -76,6 +76,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     const ok = (!actifs || actifs.includes(mod)) && niveau >= requis;
     PAGES_PAR_MODULE[mod].forEach(pg => {
       if (!ok) window._adminInterdits.add(pg);
+      const card = document.getElementById('page-card-' + pg);
+      if (card) card.style.display = ok ? '' : 'none';
       document.querySelectorAll(`.page-card[onclick="selectPage('${pg}')"]`).forEach(c => { c.style.display = ok ? '' : 'none'; });
     });
   });
